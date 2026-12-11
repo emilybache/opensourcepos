@@ -94,3 +94,4 @@ auth.json
 /build
 /.claude
 texttest/venv/
+texttest/__pycache__/

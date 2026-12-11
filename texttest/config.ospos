@@ -1,0 +1,16 @@
+full_name:Open Source Point of Sale
+
+executable:${TEXTTEST_ROOT}/test_rig.py
+interpreter:${TEXTTEST_ROOT}/venv/Scripts/python.exe
+
+# Tests may add a use_case.py with user actions; the rig runs it after opening the login page.
+copy_test_path:use_case.py
+
+[collate_file]
+*_page:*_page.html
+
+[collate_script]
+# html2ascii reads no CSS, so it is told which Bootstrap class hides an element.
+*_page:${TEXTTEST_ROOT}/venv/Scripts/html2ascii.exe --ignore d-none
+
+[run_dependent_text]

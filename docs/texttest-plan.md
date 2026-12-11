@@ -99,37 +99,61 @@ finds. It checks the rig's Python code only, for now.
   3. Run `habit-sensors --all | habit-snooze --snooze` and commit `.habit-hooks/snooze.json`, so
      existing problems are recorded and only new or edited code is flagged.
 
-### 2. Suite layout
+### 2. Suite layout — done
 
 ```
 texttest/
-  config.ospos          executable: fixture.py; interpreter: the venv's python;
+  config.ospos          executable: test_rig.py; interpreter: the venv's python;
                         [collate_file] *_page:*_page.html
-                        [collate_script] *_page: html2ascii from the venv
-                        [run_dependent_text] filters for anything that changes per run
+                        [collate_script] *_page: html2ascii from the venv, with --ignore d-none
+                        [run_dependent_text] empty so far: filters for anything that changes per run
   testsuite.ospos       LoginPage
-  fixture.py            the program TextTest runs (the "rig")
+  test_rig.py           the program TextTest runs (the "rig")
   step_definitions.py   setup(), close(), print_html_page(), and user actions later
+  php/rig.ini           loaded only by the rig's PHP processes; sets auto_prepend_file
+  php/rig_env.php       puts the rig's settings in $_ENV before OSPOS reads .env
   requirements.txt
   LoginPage/            no use_case.py yet, so the test just opens the page and prints it
-    start_page.ospos    approved printout of the login page
-    stdout.ospos, stderr.ospos
+    start_page.ospos    approved printout of the login page (after step 4)
 ```
 
-### 3. What the rig (`fixture.py`) does each run
+html2ascii reads no CSS, so it would print Bootstrap elements hidden with `d-none`, such as the
+login page's migration messages. `--ignore d-none` leaves them out; the page's JavaScript toggles
+that class, so they appear in the printout when they are visible on screen.
 
-1. Creates a private database `osposdb_<pid>` on `localhost:3306` as the `texttest` user.
-2. Runs `php spark migrate --all` from the repository root against that database, with CodeIgniter
-   settings overridden by environment variables (`database.default.hostname`, `.port`,
-   `.database`, `.username`, `.password`; `CI_ENVIRONMENT`).
-3. Starts `php spark serve` on a free port with the same environment, and waits until it answers.
+### 3. What the rig (`test_rig.py`) does each run — done
+
+1. Creates a private database `osposdb_<pid>` on `127.0.0.1:3306` as the `texttest` user, with the
+   `mariadb` client (path overridable with `MARIADB_CLIENT`).
+2. Runs `php spark migrate --all` from the repository root against that database, then checks that
+   `ospos_migrations` exists: **spark migrate exits with 0 even when it can't connect.**
+3. Starts `php spark serve` on a free port, and waits until `/login` answers.
 4. Starts headless Edge at 1920x1080 and opens `http://localhost:<port>/login`.
 5. Saves `start_page.html`. TextTest collates it through html2ascii into `start_page.ospos`.
-6. In a `finally` block: saves `end_page.html` when a use case ran, quits the browser, stops the
-   server, and drops the database, so the server doesn't fill up with test databases.
+6. Runs the test's `use_case.py` if there is one, with `driver` and `steps` (step_definitions).
+7. In a `finally` block: saves `end_page.html` when the test has a use case, quits the browser,
+   stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
+   process), and drops the database. `server.log` stays in the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
-`ospos` database.
+`ospos` database. A run takes about 35 seconds, most of it migrations and Edge start-up.
+
+**How the rig configures OSPOS without touching `.env`.** Plain environment variables don't work:
+
+- This PHP has `variables_order = "GPCS"`, so `$_ENV` holds only what CodeIgniter loads from `.env`,
+  and CodeIgniter reads `$_ENV` first. So `.env` beats the process environment, even for
+  `CI_ENVIRONMENT`.
+- PHP on Windows drops environment variables whose names contain dots (`database.default.port`).
+- A `database.default.DSN` doesn't help either: CodeIgniter passes a DSN's port to mysqli as a
+  string, which mysqli rejects.
+
+So the rig passes its settings as one JSON variable, `TEXTTEST_OSPOS_SETTINGS`. It also adds
+`texttest/php/` to `PHP_INI_SCAN_DIR` (with a leading path separator, so PHP's own scan directory
+is kept), and `rig.ini` there makes PHP run `rig_env.php` first in every process. That script copies
+the settings into `$_ENV` and `$_SERVER`, and CodeIgniter's `.env` loader doesn't overwrite values
+that are already set. The settings are `CI_ENVIRONMENT=production` (no debug toolbar, minified
+assets, CSRF on, no pre-filled login), `app.allowedHostnames=localhost:<port>`, and
+`database.default.*`.
 
 ### 4. Run, read, approve
 
