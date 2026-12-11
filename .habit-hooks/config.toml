@@ -1,0 +1,11 @@
+plugins = ["python"]
+
+# Only the TextTest rig for now. Setting `files` replaces the python plugin's own
+# exclusions, so the rig's venv has to be excluded here.
+files = ["texttest/**/*.py", "!texttest/venv/"]
+
+# deptry looks for pyproject.toml or requirements.txt at the repository root, and the rig's
+# requirements.txt is in texttest/. It would also call uitext unused, since the rig runs its
+# html2ascii command rather than importing it.
+[sensors.deptry]
+disabled = true

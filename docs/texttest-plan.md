@@ -29,6 +29,7 @@ Add one "hello world" test, `LoginPage`. It starts OSPOS against its own fresh d
 | MariaDB 13.1 | Running on port 3306. Command-line client: `C:\Program Files\MariaDB 13.1\bin\mariadb.exe` (not on `PATH`) |
 | MySQL ODBC driver | Installed (needed later, for dbtext) |
 | Python 3.14 | 3.14.3 at `C:\Python314`. selenium 4.55.0 and uitext 1.4.0 installed in `texttest/venv`; dbtext and pyodbc not installed yet |
+| uv | Installed. habit-hooks, ruff and deptry are installed as uv tools (see step 1b) |
 | Edge | Version 158. Runs headless at 1920x1080 under Selenium; Selenium Manager downloads the matching msedgedriver itself, so no separate driver install |
 | Front-end assets | Built (gulp's asset tags are already in the views on this branch) |
 | Database schema | Created by `php spark migrate` (no single SQL file) |
@@ -67,6 +68,36 @@ Checked:
 - Checked: `texttest/venv/Scripts/html2ascii.exe` turns a sample page into text, and Selenium starts
   headless Edge at 1920x1080 and loads a page. On Windows the venv's programs are in
   `texttest/venv/Scripts/`, so `config.ospos` must point there (`python.exe`, `html2ascii.exe`).
+
+### 1b. Code quality: habit-hooks — done
+
+[habit-hooks](https://habit-hooks.com/) runs linters over the code and explains each problem it
+finds. It checks the rig's Python code only, for now.
+
+- Installed for all projects with uv, not in the rig's venv: `uv tool install "habit-hooks[python]"`
+  (1.5.0), `uv tool install ruff` (0.17.7) and `uv tool install deptry` (0.25.1).
+- `.habit-hooks/config.toml` at the repo root enables only the `python` plugin, with
+  `files = ["texttest/**/*.py", "!texttest/venv/"]`. Setting `files` replaces the plugin's own
+  exclusions, so the venv must be excluded by hand.
+- **deptry is switched off** (`[sensors.deptry] disabled = true`). It looks for `pyproject.toml` or
+  `requirements.txt` at the repo root and fails without them, and habit-hooks hides that failure. It
+  would also call `uitext` unused, because the rig runs `html2ascii` rather than importing it.
+- The `generic` plugin is not enabled: it needs `jscpd` added to OSPOS's `package.json`.
+- Run it by hand with `habit-hooks --all` from the repo root. Exit 0 means clean, 1 means a finding
+  that must be fixed, 2 means the tool itself failed. Each run prints a harmless hint to install the
+  PHP plugin.
+- **Claude Code Stop hook:** `.claude/settings.json` runs `.habit-hooks/claude_stop_hook.py`
+  whenever Claude finishes a reply. On findings it sends them back to Claude to fix, once per turn;
+  if they are still there, the reply ends and the user sees them instead, so the hook can't loop
+  forever. The script sets `PYTHONUTF8=1` because habit-hooks writes in the Windows code page when
+  its output is captured. `/.claude` is in `.gitignore`, so the hook setting stays on this machine;
+  the script itself can be committed.
+- **Extending it to the PHP code later:**
+  1. `uv tool install "habit-hooks[python,php]"`. Name every plugin in one command, because each
+     `uv tool install` replaces the last.
+  2. Add `"php"` to `plugins` and widen `files`.
+  3. Run `habit-sensors --all | habit-snooze --snooze` and commit `.habit-hooks/snooze.json`, so
+     existing problems are recorded and only new or edited code is flagged.
 
 ### 2. Suite layout
 
