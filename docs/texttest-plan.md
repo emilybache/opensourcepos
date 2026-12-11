@@ -19,6 +19,7 @@ Add one "hello world" test, `LoginPage`. It starts OSPOS against its own fresh d
 | Database user | A **dedicated local test user** (proposed name `texttest`) that may create and drop databases. The rig reads its password from the `TEXTTEST_MYSQL_PASSWORD` environment variable; the password never goes in the test files |
 | TextTest app name | `ospos` |
 | Suite location | `texttest/` at the repository root |
+| OSPOS environment | **`production`**, set by the rig without changing `.env`. `testing` was tried and rejected: CodeIgniter's testing mode is built for PHPUnit, so `spark` crashes without PHPUnit's bootstrap, sessions are never really started (a login wouldn't last to the next request) and logs go to an in-memory test logger. `development` would add the debug toolbar and unminified scripts to every printout. What testing mode offers (pre-filled login, no CSRF) isn't needed: use cases type the login details, and Selenium submits the real form with its CSRF token. See step 3 |
 
 ## Current state of the machine
 
@@ -154,6 +155,12 @@ the settings into `$_ENV` and `$_SERVER`, and CodeIgniter's `.env` loader doesn'
 that are already set. The settings are `CI_ENVIRONMENT=production` (no debug toolbar, minified
 assets, CSRF on, no pre-filled login), `app.allowedHostnames=localhost:<port>`, and
 `database.default.*`.
+
+`testing` mode was tried and doesn't work for a served app: CodeIgniter expects PHPUnit's bootstrap
+(`spark` crashes on an undefined `SUPPORTPATH`), never starts real sessions, so a login wouldn't
+last to the next request, and sends log messages to an in-memory `TestLogger`. The things it would
+have offered aren't needed: use cases type the login details, and Selenium submits the real form
+with its CSRF token.
 
 ### 4. Run, read, approve
 

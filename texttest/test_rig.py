@@ -57,6 +57,7 @@ def free_port() -> int:
 
 
 def app_environment(db_name: str, password: str, port: int) -> dict[str, str]:
+    # Not "testing": CodeIgniter's testing mode expects PHPUnit and never starts real sessions.
     settings = {
         "CI_ENVIRONMENT": "production",
         "app.allowedHostnames": f"localhost:{port}",
