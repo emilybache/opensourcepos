@@ -26,14 +26,14 @@ Add one "hello world" test, `LoginPage`. It starts OSPOS against its own fresh d
 |---|---|
 | TextTest and CaptureMock | Installed (`C:\TextTest\texttestc.exe`, `~/.texttest/config`) |
 | PHP 8.4 (intl, mysqli, gd) | OK; `php spark serve` runs the app without a web server |
-| MariaDB 13.1 | Running on port 3306 |
+| MariaDB 13.1 | Running on port 3306. Command-line client: `C:\Program Files\MariaDB 13.1\bin\mariadb.exe` (not on `PATH`) |
 | MySQL ODBC driver | Installed (needed later, for dbtext) |
-| Python 3.14 | OK; selenium, uitext, dbtext and pyodbc are not installed yet |
-| Edge | Installed |
+| Python 3.14 | 3.14.3 at `C:\Python314`. selenium 4.55.0 and uitext 1.4.0 installed in `texttest/venv`; dbtext and pyodbc not installed yet |
+| Edge | Version 158. Runs headless at 1920x1080 under Selenium; Selenium Manager downloads the matching msedgedriver itself, so no separate driver install |
 | Front-end assets | Built (gulp's asset tags are already in the views on this branch) |
 | Database schema | Created by `php spark migrate` (no single SQL file) |
 
-## Prerequisite (done by you, once)
+## Prerequisite (done by you, once) — done
 
 Create the test user in MariaDB as root, choosing your own password:
 
@@ -46,14 +46,27 @@ FLUSH PRIVILEGES;
 Then set `TEXTTEST_MYSQL_PASSWORD` in your user environment. The grant covers only databases named
 `osposdb_...`, so the test user can't touch the dev `ospos` database or the PHPUnit test database.
 
+Checked:
+
+- `TEXTTEST_MYSQL_PASSWORD` is set in the Windows **user** environment. Processes started before it
+  was set (such as an already-running Claude Code session or terminal) don't see it: restart them,
+  or read it with `[Environment]::GetEnvironmentVariable('TEXTTEST_MYSQL_PASSWORD','User')`.
+- `texttest@localhost` can log in on `127.0.0.1:3306`, and can create and drop an `osposdb_...`
+  database. Its only grant of its own is `ALL PRIVILEGES ON osposdb\_%`.
+- MariaDB also gives every user (`PUBLIC`) rights on `test` and `test\_%` by default. That is
+  harmless here.
+
 ## Steps
 
-### 1. Tools
+### 1. Tools — done
 
-- Create `texttest/venv` with Python 3.14.
-- Add `texttest/requirements.txt` listing `selenium` and `uitext` (uitext provides `html2ascii`),
-  and install them into the venv.
-- Keep the venv out of git (add it to `.gitignore`).
+- Created `texttest/venv` with Python 3.14.3.
+- Added `texttest/requirements.txt` listing `selenium` and `uitext` (uitext provides `html2ascii`),
+  and installed them into the venv.
+- Added `texttest/venv/` to `.gitignore`.
+- Checked: `texttest/venv/Scripts/html2ascii.exe` turns a sample page into text, and Selenium starts
+  headless Edge at 1920x1080 and loads a page. On Windows the venv's programs are in
+  `texttest/venv/Scripts/`, so `config.ospos` must point there (`python.exe`, `html2ascii.exe`).
 
 ### 2. Suite layout
 
@@ -111,5 +124,8 @@ Each test has its own database and port, so tests can run in parallel later and 
   charts, and it can stop early with only a note in `collate_errs`.
 - **Slow migrations:** running 49 migrations for every test may be slow. If so, migrate once into a
   template database and copy it for each test.
+- **Edge driver download:** Selenium Manager fetches msedgedriver over the internet the first time
+  and whenever Edge updates. It caches the driver, but a machine with no internet access will need
+  a driver installed by hand.
 - **Session and config writes:** logging in may write sessions or settings. That matters once dbtext
   is added, and may need filtering.
