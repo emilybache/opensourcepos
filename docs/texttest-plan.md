@@ -162,15 +162,28 @@ last to the next request, and sends log messages to an in-memory `TestLogger`. T
 have offered aren't needed: use cases type the login details, and Selenium submits the real form
 with its CSRF token.
 
-### 4. Run, read, approve
+### 4. Run, read, approve — done
 
-- Run without the GUI: `texttestc -d texttest -a ospos -con`.
-- The first run fails with "new results". Read the printout against the saved HTML, and check
-  `framework_tmp/*.collate_errs` in the kept sandbox: html2ascii can stop part-way through a page
-  without failing.
-- Add `[run_dependent_text]` filters for anything that changes between runs (CSRF tokens, ports,
-  asset hashes, version strings, dates).
-- Approve once the test passes twice in a row.
+- Run without the GUI: `texttestc -d texttest -a ospos -con` (add `-keeptmp` to keep the sandbox
+  in `~/.texttest/tmp/` for reading `server.log`, the saved HTML and `framework_tmp/*.collate_errs`).
+- `LoginPage` is approved: `start_page.ospos` (the printout below), with empty `output.ospos` and
+  `errors.ospos`. html2ascii printed the whole page (no `collate_errs`).
+- It passed three runs in a row after approval.
+- **No `[run_dependent_text]` filters are needed yet.** What changes between runs (the CSRF
+  token, the port, the database name, asset hashes in script tags) is in the HTML but not in
+  the printout. The section is in `config.ospos`, empty, for when a page prints such values.
+
+```
+Open Source Point of Sale Logo
+
+Welcome to OSPOS!
+=================
+
+=== _Username_ === Username
+=== _Password_ === (password) Password
+Button 'Go'
+Open Source Point of Sale Logo Open Source Point of Sale
+```
 
 ### 5. Next steps (separate changes)
 
