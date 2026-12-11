@@ -187,8 +187,17 @@ Open Source Point of Sale Logo Open Source Point of Sale
 
 ### 5. Next steps (separate changes)
 
-1. A `LoginAsAdmin` test: a `use_case.py` that types the username and password, submits, and prints
-   the home page.
+1. A `LoginAsAdmin` test — done: approved (`start_page.ospos`, `end_page.ospos`, empty
+   `output.ospos` and `errors.ospos`) and passing on repeat runs. Its `use_case.py` is one line,
+   `steps.log_in(driver, "admin", "pointofsale")` (the administrator the migrations create).
+   `log_in()` in `step_definitions.py` types into `#input-username` and `#input-password`, clicks
+   `#submit-button`, and waits for the next page to load. The rig saves the home page as
+   `end_page.html`. Found along the way:
+   - **Encoding:** html2ascii reads files in the platform's encoding (cp1252 on Windows), so `©`,
+     `·` and `&nbsp;` came out as `Â©` and so on. `print_html_page()` now saves the HTML as ASCII
+     with character references (`&#169;`), which prints correctly on any platform.
+   - **Filters** in `[run_dependent_text]` for the home page: the header's live clock, the
+     footer's copyright year (`date('Y')`), and the footer's version and commit.
 2. dbtext (`MySQL_DBText`, subclassed to add the password) with JSON starting data, so tests can
    check which rows were created, updated or deleted.
 3. A section in the docs on installing the tools and running the suite.

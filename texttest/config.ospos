@@ -14,3 +14,8 @@ copy_test_path:use_case.py
 *_page:${TEXTTEST_ROOT}/venv/Scripts/html2ascii.exe --ignore d-none
 
 [run_dependent_text]
+# The live clock in the header
+*_page:[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2}{REPLACE <date and time>}
+# The footer's copyright year, OSPOS version and commit
+*_page:2010 - [0-9]{4}{REPLACE 2010 - <this year>}
+*_page:(opensourcepos\.org->  \S+ ).*{REPLACE \1<version and commit>}
