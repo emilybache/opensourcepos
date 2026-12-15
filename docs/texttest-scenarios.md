@@ -76,13 +76,22 @@ Automated and approved. Its results: `register_page` (the cart and the 10.00 cas
 Due -2.00), `end_page` (the receipt), `db_created` (the sale, its line, its payment with a cash
 refund of 2.00, and an inventory movement of -1) and `db_updated` (Coffee Beans stock 20 → 19).
 
-### `SeveralItemsPaidExactlyByDebitCard` — P1
+### `SeveralItemsPaidExactlyByDebitCard` — P1, automated
 
-- **When** the cashier scans `1001` twice and `1003` once, then pays 20.00 by Debit Card.
+- **When** the cashier scans `1001` twice and `1003` once, then pays 20.00 by Debit Card with the
+  card terminal's reference code `TXN4821`. (OSPOS requires a reference code for Debit Card and
+  Credit Card payments: letters and digits, 3 to 20 characters by default.)
 - **Then** the receipt shows Coffee Beans 250g with quantity 2 (16.00) and Tea Towel (4.00) on
   separate lines, Total 20.00, Debit Card 20.00 and Change Due 0.00.
 
 Checks that scanning the same item twice adds to the quantity rather than adding a second line.
+
+Automated and approved. Tea Towel is defined in this test's own folder, since no other test uses
+it yet. The database results show the payment with its reference code, and stock going down by 2
+and 1. **Known wrong output, approved as it is:** the receipt prints "Change Due -$0.00". OSPOS
+computes the change as `amount_due * -1` (`Sales::postComplete()`), which is negative zero when the
+payment is exact. If that is fixed, this test's `end_page` will change to "$0.00" and needs
+approving again.
 
 ### `FindItemByName` — P1
 
@@ -112,7 +121,7 @@ Checks that scanning the same item twice adds to the quantity rather than adding
 ### `SplitPaymentCashAndCreditCard` — P1
 
 - **When** the cashier sells `1001`, `1002` and `1003` (total 24.50), adds a Cash payment of 10.00,
-  then a Credit Card payment for the remaining 14.50, and completes.
+  then a Credit Card payment for the remaining 14.50 with a reference code, and completes.
 - **Then** after the first payment the register shows Amount Due 14.50 (checkpoint), and the receipt
   lists both payments, Total 24.50 and Change Due 0.00.
 

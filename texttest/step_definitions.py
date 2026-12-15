@@ -48,6 +48,17 @@ def _wait_for_next_page(element_on_old_page: WebElement) -> None:
     wait.until(lambda d: d.execute_script("return document.readyState") == "complete")
 
 
+def _choose_from_menu(select_id: str, option_text: str) -> None:
+    # bootstrap-select hides the <select> and shows a button and a list, which is what a user clicks.
+    driver.find_element(By.CSS_SELECTOR, f'button[data-id="{select_id}"]').click()
+    option = driver.find_element(
+        By.XPATH,
+        f"//select[@id='{select_id}']/parent::div"
+        f"//ul//a[normalize-space(.)='{option_text}']",
+    )
+    option.click()
+
+
 def log_in(username: str, password: str) -> None:
     driver.find_element(By.ID, "input-username").send_keys(username)
     driver.find_element(By.ID, "input-password").send_keys(password)
@@ -69,10 +80,16 @@ def scan_item(item_number: str) -> None:
     _wait_for_next_page(item_field)
 
 
-def add_payment(amount: str) -> None:
+def add_payment(
+    amount: str, payment_type: str | None = None, reference_code: str | None = None
+) -> None:
+    if payment_type is not None:
+        _choose_from_menu("payment_types", payment_type)
     amount_field = driver.find_element(By.ID, "amount_tendered")
     amount_field.clear()
     amount_field.send_keys(amount)
+    if reference_code is not None:
+        driver.find_element(By.ID, "reference_code").send_keys(reference_code)
     button = driver.find_element(By.ID, "add_payment_button")
     button.click()
     _wait_for_next_page(button)
