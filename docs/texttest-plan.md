@@ -136,10 +136,14 @@ that class, so they appear in the printout when they are visible on screen.
    `login_page.ospos`. The smoke tests save `login_page`; the shop tests save `register_page` and
    `receipt_page` and not the login page.
 6. Runs the test's `use_case.py`. A use case starts with
-   `from step_definitions import *` and calls steps by name, such as `scan_item("1001")`. The
-   browser lives in `step_definitions` (a module variable that `setup()` sets), so no step takes it
-   as an argument. Helpers that aren't user actions start with `_`, which keeps them out of
-   `import *`.
+   `from step_definitions import *` and calls steps by name, such as
+   `scan_item("Coffee Beans 250g")`. The browser lives in `step_definitions` (a module variable
+   that `setup()` sets), so no step takes it as an argument. Helpers that aren't user actions start
+   with `_`, which keeps them out of `import *`.
+   Use cases name items as the scenarios do. After loading the starting data, the rig reads each
+   item's name and item number from `ospos_items` and gives the map to `setup()`; `scan_item()`
+   types the number, as a barcode scanner would. An unknown name fails the step, and so does a name
+   shared by two items.
 7. In a `finally` block: quits the browser,
    stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
    process), writes the database changes (step 5.2) and drops the database. `server.log` stays in

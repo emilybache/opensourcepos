@@ -15,10 +15,13 @@ PAGE_LOAD_TIMEOUT_SECONDS = 30
 # The browser, kept here so use cases can call steps without passing it around: one test drives
 # one browser per process.
 driver: WebDriver | None = None
+# The item number for each item name in the test's starting data, so use cases can name items.
+item_numbers: dict[str, str] = {}
 
 
-def setup(base_url: str) -> None:
-    global driver
+def setup(base_url: str, item_numbers_by_name: dict[str, str]) -> None:
+    global driver, item_numbers
+    item_numbers = item_numbers_by_name
     options = Options()
     options.add_argument("--headless=new")
     options.add_argument(f"--window-size={WINDOW_SIZE}")
@@ -73,11 +76,17 @@ def open_module(name: str) -> None:
     _wait_for_next_page(link)
 
 
-def scan_item(item_number: str) -> None:
+def scan_item(name: str) -> None:
+    if name not in item_numbers:
+        raise KeyError(f"No item named '{name}' in the starting data; known: {sorted(item_numbers)}")
     item_field = driver.find_element(By.ID, "item")
     item_field.clear()
-    item_field.send_keys(item_number + Keys.ENTER)
+    item_field.send_keys(item_numbers[name] + Keys.ENTER)
     _wait_for_next_page(item_field)
+
+
+def pay_by_debit_card(amount: str, reference_code: str) -> None:
+    add_payment(amount, payment_type="Debit Card", reference_code=reference_code)
 
 
 def add_payment(

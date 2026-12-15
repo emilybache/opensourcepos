@@ -10,7 +10,6 @@ import json
 import os
 import socket
 import subprocess
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -40,7 +39,7 @@ TABLES_NOT_COMPARED = "ospos_sessions"
 def db_password() -> str:
     password = os.environ.get("TEXTTEST_MYSQL_PASSWORD")
     if not password:
-        sys.exit("TEXTTEST_MYSQL_PASSWORD is not set")
+        raise RuntimeError("TEXTTEST_MYSQL_PASSWORD is not set")
     return password
 
 
@@ -94,6 +93,20 @@ def load_starting_data(db: OsposDBText) -> None:
         )
 
 
+def item_numbers_by_name(db: OsposDBText) -> dict[str, str]:
+    # Use cases name items as the scenarios do; the register needs the number a scanner would send.
+    rows = db.query(
+        f"SELECT name, item_number FROM `{db.database_name}`.ospos_items"
+        " WHERE deleted = 0 AND item_number IS NOT NULL"
+    ).fetchall()
+    item_numbers = {}
+    for name, item_number in rows:
+        if name in item_numbers:
+            raise ValueError(f"Two items are named '{name}', so a use case can't tell them apart")
+        item_numbers[name] = item_number
+    return item_numbers
+
+
 def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -131,8 +144,8 @@ def migrate(env: dict[str, str], db: OsposDBText) -> None:
     # spark migrate exits with 0 even when it cannot reach the database.
     try:
         db.query(f"SELECT 1 FROM `{db.database_name}`.ospos_migrations LIMIT 1")
-    except pyodbc.Error:
-        sys.exit("php spark migrate did not create the tables")
+    except pyodbc.Error as error:
+        raise RuntimeError("php spark migrate did not create the tables") from error
 
 
 def start_server(env: dict[str, str], port: int) -> subprocess.Popen:
@@ -150,7 +163,9 @@ def wait_until_answering(url: str, server: subprocess.Popen) -> None:
     deadline = time.monotonic() + SERVER_START_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         if server.poll() is not None:
-            sys.exit(f"php spark serve stopped with exit code {server.returncode}; see server.log")
+            raise RuntimeError(
+                f"php spark serve stopped with exit code {server.returncode}; see server.log"
+            )
         try:
             with urllib.request.urlopen(url, timeout=5):
                 return
@@ -158,7 +173,7 @@ def wait_until_answering(url: str, server: subprocess.Popen) -> None:
             return
         except OSError:
             time.sleep(0.2)
-    sys.exit(f"Server did not answer at {url} within {SERVER_START_TIMEOUT_SECONDS}s")
+    raise TimeoutError(f"Server did not answer at {url} within {SERVER_START_TIMEOUT_SECONDS}s")
 
 
 def stop_server(server: subprocess.Popen) -> None:
@@ -194,7 +209,7 @@ def main() -> None:
         server = start_server(env, port)
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)
-        step_definitions.setup(base_url)
+        step_definitions.setup(base_url, item_numbers_by_name(db))
         if use_case.exists():
             run_use_case(use_case)
     finally:
