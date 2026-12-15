@@ -132,7 +132,11 @@ that class, so they appear in the printout when they are visible on screen.
 3. Starts `php spark serve` on a free port, and waits until `/login` answers.
 4. Starts headless Edge at 1920x1080 and opens `http://localhost:<port>/login`.
 5. Saves `start_page.html`. TextTest collates it through html2ascii into `start_page.ospos`.
-6. Runs the test's `use_case.py` if there is one, with `driver` and `steps` (step_definitions).
+6. Runs the test's `use_case.py` if there is one. A use case starts with
+   `from step_definitions import *` and calls steps by name, such as `scan_item("1001")`. The
+   browser lives in `step_definitions` (a module variable that `setup()` sets), so no step takes it
+   as an argument. Helpers that aren't user actions start with `_`, which keeps them out of
+   `import *`.
 7. In a `finally` block: saves `end_page.html` when the test has a use case, quits the browser,
    stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
    process), writes the database changes (step 5.2) and drops the database. `server.log` stays in
@@ -190,8 +194,8 @@ Open Source Point of Sale Logo Open Source Point of Sale
 ### 5. Next steps (separate changes)
 
 1. A `LoginAsAdmin` test — done: approved (`start_page.ospos`, `end_page.ospos`, empty
-   `output.ospos` and `errors.ospos`) and passing on repeat runs. Its `use_case.py` is one line,
-   `steps.log_in(driver, "admin", "pointofsale")` (the administrator the migrations create).
+   `output.ospos` and `errors.ospos`) and passing on repeat runs. Its `use_case.py` has one step,
+   `log_in("admin", "pointofsale")` (the administrator the migrations create).
    `log_in()` in `step_definitions.py` types into `#input-username` and `#input-password`, clicks
    `#submit-button`, and waits for the next page to load. The rig saves the home page as
    `end_page.html`. Found along the way:
@@ -220,7 +224,7 @@ Open Source Point of Sale Logo Open Source Point of Sale
      row with a price compares unequal to its start state and shows up as updated.
    - **Timestamps** such as `sale_time` don't appear in the results: dbtext leaves out
      `timestamp` columns that have a default. So no filters for them are needed.
-   - **Checkpoints.** A use case can save any page with `steps.print_html_page(driver, "<name>")`;
+   - **Checkpoints.** A use case can save any page with `print_html_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing. The receipt's date and
      time are caught by the existing clock filter.
    - A run of the whole suite (3 tests, one after another) takes about 3 minutes.

@@ -1,1 +1,3 @@
-steps.log_in(driver, "admin", "pointofsale")
+from step_definitions import *
+
+log_in("admin", "pointofsale")

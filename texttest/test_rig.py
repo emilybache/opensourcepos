@@ -173,9 +173,9 @@ def stop_server(server: subprocess.Popen) -> None:
     server.wait()
 
 
-def run_use_case(driver, use_case: Path) -> None:
+def run_use_case(use_case: Path) -> None:
     code = compile(use_case.read_text(encoding="utf-8"), str(use_case), "exec")
-    exec(code, {"driver": driver, "steps": step_definitions})
+    exec(code, {})
 
 
 def main() -> None:
@@ -186,7 +186,6 @@ def main() -> None:
 
     db = create_database(db_name)
     server = None
-    driver = None
     use_case = Path("use_case.py")
     try:
         migrate(env, db)
@@ -194,15 +193,15 @@ def main() -> None:
         server = start_server(env, port)
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)
-        driver = step_definitions.setup(base_url)
-        step_definitions.print_html_page(driver, "start")
+        step_definitions.setup(base_url)
+        step_definitions.print_html_page("start")
         if use_case.exists():
-            run_use_case(driver, use_case)
+            run_use_case(use_case)
     finally:
-        if driver is not None:
+        if step_definitions.is_open():
             if use_case.exists():
-                step_definitions.print_html_page(driver, "end")
-            step_definitions.close(driver)
+                step_definitions.print_html_page("end")
+            step_definitions.close()
         if server is not None:
             stop_server(server)
             db.dumpchanges(
