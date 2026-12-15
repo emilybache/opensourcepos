@@ -128,7 +128,7 @@ that class, so they appear in the printout when they are visible on screen.
    dbtext (through ODBC; see step 5.2).
 2. Runs `php spark migrate --all` from the repository root against that database, then checks that
    `ospos_migrations` exists: **spark migrate exits with 0 even when it can't connect.** Then loads
-   the shop data and saves the start state (step 5.2).
+   the test's starting data and saves the start state (step 5.2).
 3. Starts `php spark serve` on a free port, and waits until `/login` answers.
 4. Starts headless Edge at 1920x1080 and opens `http://localhost:<port>/login`.
 5. Saves `start_page.html`. TextTest collates it through html2ascii into `start_page.ospos`.
@@ -204,16 +204,39 @@ Open Source Point of Sale Logo Open Source Point of Sale
      with character references (`&#169;`), which prints correctly on any platform.
    - **Filters** in `[run_dependent_text]` for the home page: the header's live clock, the
      footer's copyright year (`date('Y')`), and the footer's version and commit.
-2. dbtext with JSON starting data — done, together with the first sales test,
-   `CashSaleWithChange` (see [texttest-scenarios.md](texttest-scenarios.md)). How it works:
-   - **Shop data.** `texttest/shop/` holds one JSON file per table (items, stock, an item kit,
-     two customers, two gift cards). `dbtext_database_path:shop` in `config.ospos` copies it into
-     each sandbox; a test can replace one table with its own `shop/<table>.json`.
-   - **The rig, now:** creates the database with dbtext, migrates it, loads `shop/`, then writes
+2. dbtext with starting data — done, together with the first sales test,
+   `shop/CashSaleWithChange` (see [texttest-scenarios.md](texttest-scenarios.md)). How it works:
+   - **Where data lives.** Data that most tests in a suite use is defined once, in the suite's
+     folder; data that only one test uses is defined in that test's folder, and nowhere else.
+     The suite tree:
+     ```
+     texttest/
+       LoginPage/, LoginAsAdmin/     no starting data: they need only what migrations create
+       shop/                         the suite for selling: register, payments, receipts
+         ospos_items.table           rows most shop tests use (now: Coffee Beans 250g)
+         ospos_item_quantities.table
+         CashSaleWithChange/         no data of its own
+     ```
+     Only data the current tests use is defined. Add a row to `shop/` when a second test there
+     needs it; until then it belongs to the one test that uses it.
+   - **How the levels merge.** Each table is one file in dbtext's `.table` format (`ROW:` blocks of
+     `column: value` lines; `None` for NULL), listed in `config.ospos` as
+     `copy_test_path_merge:<table>.table`. For a *file*, TextTest appends each level's copy to the
+     one above it (suite's rows first, then the test's), so a test adds rows to a table without
+     repeating the suite's. JSON can't be used for this: two JSON lists appended aren't valid JSON.
+     (`dbtext_database_path`, the skill's usual way, merges a *folder*, where a test's file
+     replaces the suite's file of the same name instead of adding to it.) Every table that any test
+     fills needs its own config line.
+   - **Leaving data out.** A test can only add rows, not remove the suite's. A test that needs a
+     row absent (an item that isn't in the catalogue) should use a different key, or go in a
+     suite of its own.
+   - **The rig, now:** creates the database with dbtext, migrates it, loads the `*.table` files
+     TextTest copied into the sandbox, then writes
      the whole database to `db_start/` in the sandbox. After the use case, and after the server has
      stopped, `dumpchanges` compares the database with `db_start/` and writes `db_created.ospos`,
      `db_updated.ospos` and `db_deleted.ospos`. Comparing with the state after migration, not with
-     `shop/`, is what keeps the hundreds of rows the migrations create out of the results.
+     the starting data, is what keeps the hundreds of rows the migrations create out of the
+     results.
      `ospos_sessions` is left out: every page view writes to it. The login tests write no
      database results at all.
    - **`OsposDBText`** subclasses `MySQL_DBText` in three ways: it connects as the `texttest`
@@ -228,8 +251,10 @@ Open Source Point of Sale Logo Open Source Point of Sale
      `CashSaleWithChange` saves `register_page` just before completing. The receipt's date and
      time are caught by the existing clock filter.
    - A run of the whole suite (3 tests, one after another) takes about 3 minutes.
-   - Not done: the "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting states
-     from a run. Add it when a scenario needs a sales history.
+   - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
+     states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales
+     history for a test can be made by hand, or by running the sale with `-keeptmp` and copying
+     the rows from `db_created.ospos` (which is JSON) into `.table` form.
 3. A section in the docs on installing the tools and running the suite.
 
 ## Risks

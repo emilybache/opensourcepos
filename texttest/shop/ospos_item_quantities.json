@@ -1,6 +1,0 @@
-[
-  {"item_id": 1, "location_id": 1, "quantity": 20},
-  {"item_id": 2, "location_id": 1, "quantity": 3},
-  {"item_id": 3, "location_id": 1, "quantity": 50},
-  {"item_id": 4, "location_id": 1, "quantity": 0}
-]

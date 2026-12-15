@@ -18,9 +18,17 @@ Priorities:
 
 A fresh OSPOS database has an administrator (`admin`, shown on receipts as "John D"), one stock
 location (`stock`), the default company details (address "123 Nowhere street", phone
-"555-555-5555", return policy "Test") and **no items, customers, gift cards or taxes**. So every
-sales test needs a small catalogue loaded first. All tests share this one, unless a scenario says
-otherwise. Prices are chosen so a reader can check every receipt with mental arithmetic.
+"555-555-5555", return policy "Test") and **no items, customers, gift cards or taxes**. So the
+sales tests need data loaded first. Below is the cast the scenarios draw on. Prices are chosen so
+a reader can check every receipt with mental arithmetic.
+
+This is a plan, not the data files. Each row is defined only once a test uses it, and where it is
+defined follows one rule: **data most tests in the `shop` suite use goes in the suite's folder;
+data only one test uses goes in that test's folder.** So the common items will end up at suite
+level, while the gift cards, the item kit and probably the customers belong to the few tests about
+them. Today `texttest/shop/` holds only Coffee Beans 250g and its stock, because that is all
+`CashSaleWithChange` uses. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+rows are added to the suite's.
 
 **Items**
 
@@ -50,9 +58,8 @@ tax first.
 reprinting, editing) add one, described as "History" in the scenario: Bella Baker bought 2 × Coffee
 Beans 250g for 16.00 cash yesterday, receipt **POS 1**.
 
-How the data gets in is for the automation step to decide. Loading it straight into the test's
-database (plan step 2, dbtext) is quicker and keeps the scenario about the sale; typing it into the
-Items and Customers forms in every test would make each test slow and about something else.
+The data is loaded straight into each test's database with dbtext, not typed into the Items and
+Customers forms, which would make every test slow and about something other than its scenario.
 
 ## 1. Selling and the receipt (P1)
 
@@ -408,6 +415,7 @@ selling, but it feeds the stock the sales tests depend on.
   amount typed into *Amount Tendered* or the mode chosen in the menu won't appear in a printout:
   check them through what they cause (the payment line, the mode's heading). The receipt barcode
   is inline SVG and may print as nothing; the Sale ID under it does print.
+- **Test names** are paths in the suite tree: `CashSaleWithChange` is `shop/CashSaleWithChange`.
 - **One act per test.** Scenarios marked "History" start from an earlier sale in their data, not by
   making that sale in the same test, so a change to selling can't break the return and reprint
   tests in confusing ways.

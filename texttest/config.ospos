@@ -6,9 +6,12 @@ interpreter:${TEXTTEST_ROOT}/venv/Scripts/python.exe
 # Tests may add a use_case.py with user actions; the rig runs it after opening the login page.
 copy_test_path:use_case.py
 
-# The shop's starting data, one JSON file per table. A test can replace a table by having its own
-# shop/<table>.json; the other tables still come from the shared folder.
-dbtext_database_path:shop
+# Starting data for the database, one file per table in dbtext's .table format. A suite folder
+# holds the rows most of its tests use; a test folder holds rows only it uses. TextTest appends
+# each level's copy of a file to the one above it, so a test adds rows without repeating the
+# suite's. Every table that any test fills needs a line here.
+copy_test_path_merge:ospos_items.table
+copy_test_path_merge:ospos_item_quantities.table
 
 [collate_file]
 *_page:*_page.html

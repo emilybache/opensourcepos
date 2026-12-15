@@ -28,9 +28,9 @@ DB_HOST = "127.0.0.1"
 DB_PORT = "3306"
 DB_USER = "texttest"
 SERVER_START_TIMEOUT_SECONDS = 60
-# The shop's starting data: dbtext_database_path in config.ospos copies it into the sandbox.
-SHOP_DATA_DIR = "shop"
-# The database as it is before the use case runs: migrations plus shop data.
+# TextTest copies the test's starting data, one .table file per table, into the sandbox itself.
+STARTING_DATA_DIR = "."
+# The database as it is before the use case runs: migrations plus starting data.
 START_STATE_DIR = "db_start"
 # Rows every page view writes, which say nothing about the scenario.
 TABLES_NOT_COMPARED = "ospos_sessions"
@@ -84,8 +84,8 @@ def create_database(db_name: str) -> OsposDBText:
     return db
 
 
-def load_shop_data(db: OsposDBText) -> None:
-    db.populate_empty_db(None, tables_dir=SHOP_DATA_DIR)
+def load_starting_data(db: OsposDBText) -> None:
+    db.populate_empty_db(None, tables_dir=STARTING_DATA_DIR)
     Path(START_STATE_DIR).mkdir()
     with db.make_connection(db.database_name) as connection:
         db.write_all_tables(
@@ -189,7 +189,7 @@ def main() -> None:
     use_case = Path("use_case.py")
     try:
         migrate(env, db)
-        load_shop_data(db)
+        load_starting_data(db)
         server = start_server(env, port)
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)

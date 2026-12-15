@@ -1,0 +1,12 @@
+ROW:1
+   item_id: 1
+   item_number: 1001
+   name: Coffee Beans 250g
+   category: Coffee
+   description: 
+   cost_price: 5.00
+   unit_price: 8.00
+   reorder_level: 5
+   stock_type: 0
+   allow_alt_description: 0
+   is_serialized: 0
