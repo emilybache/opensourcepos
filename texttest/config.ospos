@@ -6,6 +6,10 @@ interpreter:${TEXTTEST_ROOT}/venv/Scripts/python.exe
 # Tests may add a use_case.py with user actions; the rig runs it after opening the login page.
 copy_test_path:use_case.py
 
+# The shop's starting data, one JSON file per table. A test can replace a table by having its own
+# shop/<table>.json; the other tables still come from the shared folder.
+dbtext_database_path:shop
+
 [collate_file]
 *_page:*_page.html
 

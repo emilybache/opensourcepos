@@ -1,0 +1,4 @@
+[
+  {"giftcard_id": 1, "giftcard_number": "1", "value": 25.00, "person_id": null, "record_time": "2026-01-05 09:00:00"},
+  {"giftcard_id": 2, "giftcard_number": "2", "value": 0.00, "person_id": null, "record_time": "2026-01-05 09:00:00"}
+]

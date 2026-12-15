@@ -2,6 +2,7 @@
 
 It gives the test its own database and web server, opens OSPOS in headless Edge, runs the test's
 use_case.py if there is one, and saves the pages it sees as HTML for TextTest to print as text.
+At the end it writes what the use case changed in the database, for TextTest to compare too.
 """
 
 import json
@@ -12,7 +13,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from decimal import Decimal
 from pathlib import Path
+
+import pyodbc
+from dbtext import MySQL_DBText
 
 import step_definitions
 
@@ -22,8 +27,13 @@ PHP_INI_DIR = RIG_DIR / "php"
 DB_HOST = "127.0.0.1"
 DB_PORT = "3306"
 DB_USER = "texttest"
-DEFAULT_MARIADB_CLIENT = r"C:\Program Files\MariaDB 13.1\bin\mariadb.exe"
 SERVER_START_TIMEOUT_SECONDS = 60
+# The shop's starting data: dbtext_database_path in config.ospos copies it into the sandbox.
+SHOP_DATA_DIR = "shop"
+# The database as it is before the use case runs: migrations plus shop data.
+START_STATE_DIR = "db_start"
+# Rows every page view writes, which say nothing about the scenario.
+TABLES_NOT_COMPARED = "ospos_sessions"
 
 
 def db_password() -> str:
@@ -33,21 +43,54 @@ def db_password() -> str:
     return password
 
 
-def run_sql(sql: str, password: str) -> None:
-    client = os.environ.get("MARIADB_CLIENT", DEFAULT_MARIADB_CLIENT)
-    subprocess.run(
-        [
-            client,
-            f"--host={DB_HOST}",
-            f"--port={DB_PORT}",
-            f"--user={DB_USER}",
-            "--skip-ssl-verify-server-cert",
-            f"--execute={sql}",
-        ],
-        env={**os.environ, "MYSQL_PWD": password},
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
+def odbc_braced(value: str) -> str:
+    return "{" + value.replace("}", "}}") + "}"
+
+
+class OsposDBText(MySQL_DBText):
+    """dbtext's MySQL support logs in as root to a 'master' database; this uses the test user."""
+
+    @classmethod
+    def make_connection_string_template(cls) -> str:
+        password = odbc_braced(db_password()).replace("%", "%%")
+        return (
+            f"DRIVER={{{cls.get_driver()}}};SERVER={DB_HOST};PORT={DB_PORT};USER={DB_USER};"
+            f"PWD={password};OPTION=3;DATABASE=%s;"
+        )
+
+    def read_tables_dir(self, ttcxn, tables_dir_name):
+        # dbtext loads the files alphabetically and retries a table whose foreign keys fail, but
+        # the MySQL ODBC driver reports that failure as a general error, so the retry never runs.
+        ttcxn.cursor().execute("SET FOREIGN_KEY_CHECKS = 0")
+        try:
+            super().read_tables_dir(ttcxn, tables_dir_name)
+        finally:
+            ttcxn.cursor().execute("SET FOREIGN_KEY_CHECKS = 1")
+
+    def convert_to_row_dicts(self, rows, colinfo):
+        # DECIMAL columns come back as Decimal('8.00') but are read from the start state as "8.00",
+        # and the two never compare equal, so every row with a price would count as updated.
+        return [
+            {name: str(value) if isinstance(value, Decimal) else value for name, value in row.items()}
+            for row in super().convert_to_row_dicts(rows, colinfo)
+        ]
+
+
+def create_database(db_name: str) -> OsposDBText:
+    # Connecting without a database lets the test user create one, with no 'master' needed.
+    server = OsposDBText.make_connection("")
+    db = OsposDBText(db_name, master_connection=server)
+    db.create_empty_db()
+    return db
+
+
+def load_shop_data(db: OsposDBText) -> None:
+    db.populate_empty_db(None, tables_dir=SHOP_DATA_DIR)
+    Path(START_STATE_DIR).mkdir()
+    with db.make_connection(db.database_name) as connection:
+        db.write_all_tables(
+            str(Path(START_STATE_DIR, "${table_name}.json")), [], connection, TABLES_NOT_COMPARED
+        )
 
 
 def free_port() -> int:
@@ -76,7 +119,7 @@ def app_environment(db_name: str, password: str, port: int) -> dict[str, str]:
     }
 
 
-def migrate(env: dict[str, str], db_name: str, password: str) -> None:
+def migrate(env: dict[str, str], db: OsposDBText) -> None:
     subprocess.run(
         ["php", "spark", "migrate", "--all"],
         cwd=REPO_ROOT,
@@ -85,7 +128,10 @@ def migrate(env: dict[str, str], db_name: str, password: str) -> None:
         stdout=subprocess.DEVNULL,
     )
     # spark migrate exits with 0 even when it cannot reach the database.
-    run_sql(f"SELECT 1 FROM `{db_name}`.ospos_migrations LIMIT 1", password)
+    try:
+        db.query(f"SELECT 1 FROM `{db.database_name}`.ospos_migrations LIMIT 1")
+    except pyodbc.Error:
+        sys.exit("php spark migrate did not create the tables")
 
 
 def start_server(env: dict[str, str], port: int) -> subprocess.Popen:
@@ -138,12 +184,13 @@ def main() -> None:
     port = free_port()
     env = app_environment(db_name, password, port)
 
-    run_sql(f"CREATE DATABASE `{db_name}`", password)
+    db = create_database(db_name)
     server = None
     driver = None
     use_case = Path("use_case.py")
     try:
-        migrate(env, db_name, password)
+        migrate(env, db)
+        load_shop_data(db)
         server = start_server(env, port)
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)
@@ -158,7 +205,10 @@ def main() -> None:
             step_definitions.close(driver)
         if server is not None:
             stop_server(server)
-        run_sql(f"DROP DATABASE `{db_name}`", password)
+            db.dumpchanges(
+                "db_{type}.ospos", tables_dir=START_STATE_DIR, exclude=TABLES_NOT_COMPARED
+            )
+        db.drop()
 
 
 if __name__ == "__main__":

@@ -27,9 +27,9 @@ Add one "hello world" test, `LoginPage`. It starts OSPOS against its own fresh d
 |---|---|
 | TextTest and CaptureMock | Installed (`C:\TextTest\texttestc.exe`, `~/.texttest/config`) |
 | PHP 8.4 (intl, mysqli, gd) | OK; `php spark serve` runs the app without a web server |
-| MariaDB 13.1 | Running on port 3306. Command-line client: `C:\Program Files\MariaDB 13.1\bin\mariadb.exe` (not on `PATH`) |
-| MySQL ODBC driver | Installed (needed later, for dbtext) |
-| Python 3.14 | 3.14.3 at `C:\Python314`. selenium 4.55.0 and uitext 1.4.0 installed in `texttest/venv`; dbtext and pyodbc not installed yet |
+| MariaDB 13.1 | Running on port 3306. Command-line client: `C:\Program Files\MariaDB 13.1\bin\mariadb.exe` (not on `PATH`; the rig no longer needs it) |
+| MySQL ODBC driver | `MySQL ODBC 26.10 Unicode Driver`, used by dbtext |
+| Python 3.14 | 3.14.3 at `C:\Python314`. selenium 4.55.0, uitext 1.4.0, dbtext 2.3.1 and pyodbc 5.5.0 installed in `texttest/venv` |
 | uv | Installed. habit-hooks, ruff and deptry are installed as uv tools (see step 1b) |
 | Edge | Version 158. Runs headless at 1920x1080 under Selenium; Selenium Manager downloads the matching msedgedriver itself, so no separate driver install |
 | Front-end assets | Built (gulp's asset tags are already in the views on this branch) |
@@ -124,17 +124,19 @@ that class, so they appear in the printout when they are visible on screen.
 
 ### 3. What the rig (`test_rig.py`) does each run — done
 
-1. Creates a private database `osposdb_<pid>` on `127.0.0.1:3306` as the `texttest` user, with the
-   `mariadb` client (path overridable with `MARIADB_CLIENT`).
+1. Creates a private database `osposdb_<pid>` on `127.0.0.1:3306` as the `texttest` user, with
+   dbtext (through ODBC; see step 5.2).
 2. Runs `php spark migrate --all` from the repository root against that database, then checks that
-   `ospos_migrations` exists: **spark migrate exits with 0 even when it can't connect.**
+   `ospos_migrations` exists: **spark migrate exits with 0 even when it can't connect.** Then loads
+   the shop data and saves the start state (step 5.2).
 3. Starts `php spark serve` on a free port, and waits until `/login` answers.
 4. Starts headless Edge at 1920x1080 and opens `http://localhost:<port>/login`.
 5. Saves `start_page.html`. TextTest collates it through html2ascii into `start_page.ospos`.
 6. Runs the test's `use_case.py` if there is one, with `driver` and `steps` (step_definitions).
 7. In a `finally` block: saves `end_page.html` when the test has a use case, quits the browser,
    stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
-   process), and drops the database. `server.log` stays in the sandbox for debugging.
+   process), writes the database changes (step 5.2) and drops the database. `server.log` stays in
+   the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
 `ospos` database. A run takes about 35 seconds, most of it migrations and Edge start-up.
@@ -198,8 +200,32 @@ Open Source Point of Sale Logo Open Source Point of Sale
      with character references (`&#169;`), which prints correctly on any platform.
    - **Filters** in `[run_dependent_text]` for the home page: the header's live clock, the
      footer's copyright year (`date('Y')`), and the footer's version and commit.
-2. dbtext (`MySQL_DBText`, subclassed to add the password) with JSON starting data, so tests can
-   check which rows were created, updated or deleted.
+2. dbtext with JSON starting data — done, together with the first sales test,
+   `CashSaleWithChange` (see [texttest-scenarios.md](texttest-scenarios.md)). How it works:
+   - **Shop data.** `texttest/shop/` holds one JSON file per table (items, stock, an item kit,
+     two customers, two gift cards). `dbtext_database_path:shop` in `config.ospos` copies it into
+     each sandbox; a test can replace one table with its own `shop/<table>.json`.
+   - **The rig, now:** creates the database with dbtext, migrates it, loads `shop/`, then writes
+     the whole database to `db_start/` in the sandbox. After the use case, and after the server has
+     stopped, `dumpchanges` compares the database with `db_start/` and writes `db_created.ospos`,
+     `db_updated.ospos` and `db_deleted.ospos`. Comparing with the state after migration, not with
+     `shop/`, is what keeps the hundreds of rows the migrations create out of the results.
+     `ospos_sessions` is left out: every page view writes to it. The login tests write no
+     database results at all.
+   - **`OsposDBText`** subclasses `MySQL_DBText` in three ways: it connects as the `texttest`
+     user on port 3306 with the password from the environment, and with no database named, so no
+     `master` database is needed; it turns foreign key checks off while loading, because the
+     MySQL ODBC driver reports a foreign key failure as a general error, so dbtext's
+     load-it-again-later retry never runs; and it turns `Decimal` values into strings, or every
+     row with a price compares unequal to its start state and shows up as updated.
+   - **Timestamps** such as `sale_time` don't appear in the results: dbtext leaves out
+     `timestamp` columns that have a default. So no filters for them are needed.
+   - **Checkpoints.** A use case can save any page with `steps.print_html_page(driver, "<name>")`;
+     `CashSaleWithChange` saves `register_page` just before completing. The receipt's date and
+     time are caught by the existing clock filter.
+   - A run of the whole suite (3 tests, one after another) takes about 3 minutes.
+   - Not done: the "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting states
+     from a run. Add it when a scenario needs a sales history.
 3. A section in the docs on installing the tools and running the suite.
 
 ## Risks

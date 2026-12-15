@@ -1,2 +1,4 @@
 selenium
 uitext
+dbtext
+pyodbc

@@ -1,0 +1,6 @@
+steps.log_in(driver, "admin", "pointofsale")
+steps.open_module(driver, "Sales")
+steps.scan_item(driver, "1001")
+steps.add_payment(driver, "10.00")
+steps.print_html_page(driver, "register")
+steps.complete_sale(driver)
