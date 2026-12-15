@@ -3,7 +3,8 @@ full_name:Open Source Point of Sale
 executable:${TEXTTEST_ROOT}/test_rig.py
 interpreter:${TEXTTEST_ROOT}/venv/Scripts/python.exe
 
-# Tests may add a use_case.py with user actions; the rig runs it after opening the login page.
+# Each test has a use_case.py with user actions; the rig runs it after opening the login page.
+# The use case saves each page it wants compared, by name: print_page("register") gives register_page.
 copy_test_path:use_case.py
 
 # Starting data for the database, one file per table in dbtext's .table format. A suite folder

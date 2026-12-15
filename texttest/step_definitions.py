@@ -34,7 +34,7 @@ def close() -> None:
     driver.quit()
 
 
-def print_html_page(name: str) -> None:
+def print_page(name: str) -> None:
     # html2ascii reads the file in the platform's encoding (cp1252 on Windows). Character
     # references keep the file ASCII, so any non-ASCII characters print correctly everywhere.
     Path(f"{name}_page.html").write_text(

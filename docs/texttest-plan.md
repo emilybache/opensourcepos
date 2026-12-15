@@ -108,14 +108,14 @@ texttest/
                         [collate_file] *_page:*_page.html
                         [collate_script] *_page: html2ascii from the venv, with --ignore d-none
                         [run_dependent_text] empty so far: filters for anything that changes per run
-  testsuite.ospos       LoginPage
+  testsuite.ospos       smoke, shop
   test_rig.py           the program TextTest runs (the "rig")
-  step_definitions.py   setup(), close(), print_html_page(), and user actions later
+  step_definitions.py   setup(), close(), print_page(), and user actions later
   php/rig.ini           loaded only by the rig's PHP processes; sets auto_prepend_file
   php/rig_env.php       puts the rig's settings in $_ENV before OSPOS reads .env
   requirements.txt
-  LoginPage/            no use_case.py yet, so the test just opens the page and prints it
-    start_page.ospos    approved printout of the login page (after step 4)
+  smoke/LoginPage/      the use case only saves the page the rig opened: print_page("login")
+    login_page.ospos    approved printout of the login page
 ```
 
 html2ascii reads no CSS, so it would print Bootstrap elements hidden with `d-none`, such as the
@@ -131,13 +131,16 @@ that class, so they appear in the printout when they are visible on screen.
    the test's starting data and saves the start state (step 5.2).
 3. Starts `php spark serve` on a free port, and waits until `/login` answers.
 4. Starts headless Edge at 1920x1080 and opens `http://localhost:<port>/login`.
-5. Saves `start_page.html`. TextTest collates it through html2ascii into `start_page.ospos`.
-6. Runs the test's `use_case.py` if there is one. A use case starts with
+5. Saves no pages itself. Each use case saves the pages it wants compared, naming each one:
+   `print_page("login")` writes `login_page.html`, which TextTest collates through html2ascii into
+   `login_page.ospos`. The smoke tests save `login_page`; the shop tests save `register_page` and
+   `receipt_page` and not the login page.
+6. Runs the test's `use_case.py`. A use case starts with
    `from step_definitions import *` and calls steps by name, such as `scan_item("1001")`. The
    browser lives in `step_definitions` (a module variable that `setup()` sets), so no step takes it
    as an argument. Helpers that aren't user actions start with `_`, which keeps them out of
    `import *`.
-7. In a `finally` block: saves `end_page.html` when the test has a use case, quits the browser,
+7. In a `finally` block: quits the browser,
    stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
    process), writes the database changes (step 5.2) and drops the database. `server.log` stays in
    the sandbox for debugging.
@@ -172,7 +175,7 @@ with its CSRF token.
 
 - Run without the GUI: `texttestc -d texttest -a ospos -con` (add `-keeptmp` to keep the sandbox
   in `~/.texttest/tmp/` for reading `server.log`, the saved HTML and `framework_tmp/*.collate_errs`).
-- `LoginPage` is approved: `start_page.ospos` (the printout below), with empty `output.ospos` and
+- `LoginPage` is approved: `login_page.ospos` (the printout below), with empty `output.ospos` and
   `errors.ospos`. html2ascii printed the whole page (no `collate_errs`).
 - It passed three runs in a row after approval.
 - **No `[run_dependent_text]` filters are needed yet.** What changes between runs (the CSRF
@@ -193,14 +196,14 @@ Open Source Point of Sale Logo Open Source Point of Sale
 
 ### 5. Next steps (separate changes)
 
-1. A `LoginAsAdmin` test — done: approved (`start_page.ospos`, `end_page.ospos`, empty
-   `output.ospos` and `errors.ospos`) and passing on repeat runs. Its `use_case.py` has one step,
-   `log_in("admin", "pointofsale")` (the administrator the migrations create).
+1. A `LoginAsAdmin` test — done: approved (`login_page.ospos`, `home_page.ospos`, empty
+   `output.ospos` and `errors.ospos`) and passing on repeat runs. Its `use_case.py` saves the login page,
+   then runs `log_in("admin", "pointofsale")` (the administrator the migrations create).
    `log_in()` in `step_definitions.py` types into `#input-username` and `#input-password`, clicks
-   `#submit-button`, and waits for the next page to load. The rig saves the home page as
-   `end_page.html`. Found along the way:
+   `#submit-button`, and waits for the next page to load. The use case then saves the home page
+   as `home_page.html`. Found along the way:
    - **Encoding:** html2ascii reads files in the platform's encoding (cp1252 on Windows), so `©`,
-     `·` and `&nbsp;` came out as `Â©` and so on. `print_html_page()` now saves the HTML as ASCII
+     `·` and `&nbsp;` came out as `Â©` and so on. `print_page()` now saves the HTML as ASCII
      with character references (`&#169;`), which prints correctly on any platform.
    - **Filters** in `[run_dependent_text]` for the home page: the header's live clock, the
      footer's copyright year (`date('Y')`), and the footer's version and commit.
@@ -211,7 +214,10 @@ Open Source Point of Sale Logo Open Source Point of Sale
      The suite tree:
      ```
      texttest/
-       LoginPage/, LoginAsAdmin/     no starting data: they need only what migrations create
+       smoke/                        login tests
+         LoginPage/                  saves login_page
+         LoginAsAdmin/               saves login_page, logs in, saves home_page
+                                     (neither has starting data: migrations create all they need)
        shop/                         the suite for selling: register, payments, receipts
          ospos_items.table           rows most shop tests use (now: Coffee Beans 250g)
          ospos_item_quantities.table
@@ -247,8 +253,8 @@ Open Source Point of Sale Logo Open Source Point of Sale
      row with a price compares unequal to its start state and shows up as updated.
    - **Timestamps** such as `sale_time` don't appear in the results: dbtext leaves out
      `timestamp` columns that have a default. So no filters for them are needed.
-   - **Checkpoints.** A use case can save any page with `print_html_page("<name>")`;
-     `CashSaleWithChange` saves `register_page` just before completing. The receipt's date and
+   - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
+     `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
    - A run of the whole suite (3 tests, one after another) takes about 3 minutes.
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting

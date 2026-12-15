@@ -1,7 +1,8 @@
 """The program TextTest runs for each OSPOS test.
 
 It gives the test its own database and web server, opens OSPOS in headless Edge, runs the test's
-use_case.py if there is one, and saves the pages it sees as HTML for TextTest to print as text.
+use_case.py, which saves each page it wants checked as HTML (print_page) for TextTest to print as
+text.
 At the end it writes what the use case changed in the database, for TextTest to compare too.
 """
 
@@ -194,13 +195,10 @@ def main() -> None:
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)
         step_definitions.setup(base_url)
-        step_definitions.print_html_page("start")
         if use_case.exists():
             run_use_case(use_case)
     finally:
         if step_definitions.is_open():
-            if use_case.exists():
-                step_definitions.print_html_page("end")
             step_definitions.close()
         if server is not None:
             stop_server(server)

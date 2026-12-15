@@ -73,7 +73,7 @@ Customers forms, which would make every test slow and about something other than
   when the cashier goes back to it.
 
 Automated and approved. Its results: `register_page` (the cart and the 10.00 cash payment, Amount
-Due -2.00), `end_page` (the receipt), `db_created` (the sale, its line, its payment with a cash
+Due -2.00), `receipt_page`, `db_created` (the sale, its line, its payment with a cash
 refund of 2.00, and an inventory movement of -1) and `db_updated` (Coffee Beans stock 20 → 19).
 
 ### `SeveralItemsPaidExactlyByDebitCard` — P1, automated
@@ -90,7 +90,7 @@ Automated and approved. Tea Towel is defined in this test's own folder, since no
 it yet. The database results show the payment with its reference code, and stock going down by 2
 and 1. **Known wrong output, approved as it is:** the receipt prints "Change Due -$0.00". OSPOS
 computes the change as `amount_due * -1` (`Sales::postComplete()`), which is negative zero when the
-payment is exact. If that is fixed, this test's `end_page` will change to "$0.00" and needs
+payment is exact. If that is fixed, this test's `receipt_page` will change to "$0.00" and needs
 approving again.
 
 ### `FindItemByName` — P1
@@ -413,10 +413,11 @@ selling, but it feeds the stock the sales tests depend on.
 
 ## Notes for automating these
 
-- **Checkpoints.** The rig saves only the first and last page now (`start_page`, `end_page`). Most
-  scenarios above also want the register just before completing, or a list after the receipt.
-  A step like `steps.print_html_page(driver, "register")` in the use case would save extra pages
-  under their own names; `*_page` in `config.ospos` already collates any of them.
+- **Checkpoints.** The rig saves no pages itself. Each use case saves the pages it wants compared,
+  named after what they show, with `print_page(<name>)`: the shop tests save `register_page` just
+  before completing and `receipt_page` after, and don't save the login page. Further pages, such
+  as a list after the receipt, can be saved the same way; `*_page` in `config.ospos` already
+  collates any of them.
 - **Things that change every run.** The receipt shows the transaction date and time, and quote and
   work order numbers include the year (`Q26000001`). These need `[run_dependent_text]` filters like
   the header clock. Sale IDs (POS 1, POS 2) are stable, because each test has a fresh database.
