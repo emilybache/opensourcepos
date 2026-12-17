@@ -90,13 +90,24 @@ def scan_item(name: str) -> None:
 
 
 def search_item(text: str) -> None:
-    item_field = driver.find_element(By.ID, "item")
+    _type_search(driver.find_element(By.ID, "item"), text)
+
+
+def select_customer(name: str) -> None:
+    _type_search(driver.find_element(By.ID, "customer"), name)
+    choose_suggestion(name)
+
+
+def _type_search(search_field: WebElement, text: str) -> None:
     # Clicking clears the field's "Start typing" prompt, as it does for a cashier.
-    item_field.click()
-    item_field.send_keys(text)
+    search_field.click()
+    search_field.send_keys(text)
     wait = WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS)
+    # Each search box has its own suggestion list, so wait for any of them, not the first.
     wait.until(
-        expected_conditions.visibility_of_element_located((By.CSS_SELECTOR, "ul.ui-autocomplete"))
+        expected_conditions.visibility_of_any_elements_located(
+            (By.CSS_SELECTOR, "ul.ui-autocomplete")
+        )
     )
     # jQuery UI tells screen readers how many suggestions there are ("2 results are available")
     # a moment after showing them, so wait for that too: it is part of what the page says.
@@ -112,14 +123,15 @@ def _screen_reader_announcement() -> str:
 
 
 def choose_suggestion(text: str) -> None:
-    item_field = driver.find_element(By.ID, "item")
+    # Choosing an item or a customer submits a form, and the register comes back with it added.
+    register = driver.find_element(By.ID, "register")
     suggestion = driver.find_element(
         By.XPATH,
         "//ul[contains(@class, 'ui-autocomplete')]"
         f"/li[contains(@class, 'ui-menu-item')][normalize-space(.)='{text}']",
     )
     suggestion.click()
-    _wait_for_next_page(item_field)
+    _wait_for_next_page(register)
 
 
 def change_quantity(name: str, quantity: str) -> None:

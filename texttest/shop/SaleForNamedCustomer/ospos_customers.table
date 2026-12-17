@@ -1,0 +1,14 @@
+ROW:2
+   person_id: 2
+   company_name: None
+   account_number: None
+   taxable: 1
+   tax_id: 
+   sales_tax_code_id: None
+   package_id: None
+   points: None
+   deleted: 0
+   discount: 0.00
+   discount_type: 0
+   employee_id: 1
+   consent: 0

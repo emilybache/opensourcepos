@@ -1,0 +1,93 @@
+12/17/2026 06:57:26
+John Doe->   | Button 'Logout'
+Open Source Point of Sale
+Button 'Toggle navigation :icon-bar: :icon-bar: :icon-bar:'OSPOS->  
+
+- Image 'customers.svg'->
+Customers              ->
+
+- Image 'items.svg'->
+Items              ->
+
+- Image 'item_kits.svg'->
+Item Kits              ->
+
+- Image 'suppliers.svg'->
+Suppliers              ->
+
+- Image 'reports.svg'->
+Reports              ->
+
+- Image 'receivings.svg'->
+Receivings              ->
+
+- Image 'sales.svg'->
+Sales              ->
+
+- Image 'giftcards.svg'->
+Gift Cards             ->
+
+- Image 'messages.svg'->
+Messages              ->
+
+- Image 'expenses.svg'->
+Expenses              ->
+
+- Image 'cashups.svg'->
+Cashups              ->
+
+- Image 'office.svg'->
+Office              ->
+- Register Mode
+Dropdown (- Sales Receipt, Quote, Invoice, Return)
+Button '
+Sales Receipt
+'
+- Button 'Suspended'
+Daily Sales->  
+- Find or Scan Item or Receipt
+- === ===
+- Button 'New Item'
+______________________________________________________________________________
+Delete  Item #  Item Name            Price    Quantity  Disc     Total  Update
+______________________________________________________________________________
+        1001     Coffee Beans 250g   === ===  === ===   === ===   $8.00
+                 [20 in stock]                          [ ]
+                                                        *$**%*
+         No description
+______________________________________________________________________________
+___________________________
+Customer  Bella Baker
+Email     bella@example.com
+Discount  0.00%
+Total     $0.00
+___________________________
+Remove Customer->  
+__________________________
+Quantity of 1 Items  1
+Subtotal             $8.00
+Total                $8.00
+__________________________
+_____________________
+Payments Total  $8.00
+Amount Due      $0.00
+_____________________
+Payment Type     Dropdown (Cash, Debit Card, Credit Card, Due, Check, Bank Transfer, Wallet, Gift Card, Reward Points) Button '
+                 Cash '
+Amount Tendered  === ===
+Complete
+____________________
+Delete  Type  Amount
+____________________
+        Cash  $8.00
+____________________
+Suspend
+Cancel
+Comments
+==========
+
+==========
+[ ] Print after Sale
+[ ] Email Receipt
+© 2010 - 2026 ·opensourcepos.org->  · 3.4.5-dev -dev->  
+

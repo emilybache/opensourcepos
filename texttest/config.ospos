@@ -13,6 +13,8 @@ copy_test_path:use_case.py
 # suite's. Every table that any test fills needs a line here.
 copy_test_path_merge:ospos_items.table
 copy_test_path_merge:ospos_item_quantities.table
+copy_test_path_merge:ospos_people.table
+copy_test_path_merge:ospos_customers.table
 
 [collate_file]
 *_page:*_page.html

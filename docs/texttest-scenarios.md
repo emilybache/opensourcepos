@@ -28,7 +28,8 @@ defined follows one rule: **data most tests in the `shop` suite use goes in the 
 data only one test uses goes in that test's folder.** So the common items will end up at suite
 level, while the gift cards, the item kit and probably the customers belong to the few tests about
 them. Today `texttest/shop/` holds Coffee Beans 250g, Coffee Mug and Tea Towel, with their stock:
-each is used by at least two shop tests. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+each is used by at least two shop tests. Bella Baker is in `SaleForNamedCustomer/`, the only test
+with a customer so far. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
 rows are added to the suite's.
 
 **Items**
@@ -185,12 +186,19 @@ has the known "Change Due -$0.00" (see `SeveralItemsPaidExactlyByDebitCard`).
 
 ## 3. Customers (P1–P2)
 
-### `SaleForNamedCustomer` — P1
+### `SaleForNamedCustomer` — P1, automated
 
 - **When** the cashier selects customer Bella Baker, sells `1001`, and pays 8.00 cash.
 - **Then** the register shows Bella's name and email (checkpoint); the receipt shows
   "Customer: Bella Baker"; the receipt page offers *Send Receipt* because she has an email
   address (the test does not press it).
+
+Automated and approved. Bella Baker is defined in this test's own folder (`ospos_people.table` and
+`ospos_customers.table`; person 1 is the administrator). The register also shows an unticked
+*Email Receipt* box: OSPOS ticks it as it was for the previous sale, and each test starts a new
+session, so no email is sent. If that default changes, the register printout shows it. The
+database results show the sale with `customer_id` 2. The receipt has the known "Change Due
+-$0.00".
 
 ### `CustomerStandingDiscount` — P2
 
