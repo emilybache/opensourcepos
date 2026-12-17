@@ -89,6 +89,39 @@ def scan_item(name: str) -> None:
     _wait_for_next_page(item_field)
 
 
+def search_item(text: str) -> None:
+    item_field = driver.find_element(By.ID, "item")
+    # Clicking clears the field's "Start typing" prompt, as it does for a cashier.
+    item_field.click()
+    item_field.send_keys(text)
+    wait = WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS)
+    wait.until(
+        expected_conditions.visibility_of_element_located((By.CSS_SELECTOR, "ul.ui-autocomplete"))
+    )
+    # jQuery UI tells screen readers how many suggestions there are ("2 results are available")
+    # a moment after showing them, so wait for that too: it is part of what the page says.
+    wait.until(lambda d: _screen_reader_announcement() != "")
+
+
+def _screen_reader_announcement() -> str:
+    # textContent, because Selenium's .text is empty for elements hidden from sight.
+    return "".join(
+        region.get_attribute("textContent").strip()
+        for region in driver.find_elements(By.CSS_SELECTOR, "div[role='status']")
+    )
+
+
+def choose_suggestion(text: str) -> None:
+    item_field = driver.find_element(By.ID, "item")
+    suggestion = driver.find_element(
+        By.XPATH,
+        "//ul[contains(@class, 'ui-autocomplete')]"
+        f"/li[contains(@class, 'ui-menu-item')][normalize-space(.)='{text}']",
+    )
+    suggestion.click()
+    _wait_for_next_page(item_field)
+
+
 def change_quantity(name: str, quantity: str) -> None:
     # Register lines show the item number in their own cell, which identifies a line exactly where
     # a name could be part of another item's name.

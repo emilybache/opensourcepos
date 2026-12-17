@@ -1,0 +1,7 @@
+ospos_item_quantities: [
+  {
+    "item_id": 2,
+    "location_id": 1,
+    "quantity": "2.000"
+  }
+]

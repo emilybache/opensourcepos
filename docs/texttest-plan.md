@@ -125,6 +125,11 @@ html2ascii reads no CSS, so it would print Bootstrap elements hidden with `d-non
 login page's migration messages. `--ignore d-none` leaves them out; the page's JavaScript toggles
 that class, so they appear in the printout when they are visible on screen.
 
+Text meant only for screen readers is printed, on purpose: it is part of what the page tells a
+user. jQuery UI's autocomplete, for instance, announces "2 results are available" under its
+suggestion list. It writes that a moment after the list appears, so `search_item()` waits for it
+before the use case saves the page; without the wait, `FindItemByName` failed on some runs.
+
 ### 3. What the rig (`test_rig.py`) does each run — done
 
 1. Creates a private database `osposdb_<pid>` on `127.0.0.1:3306` as the `texttest` user, with
@@ -155,7 +160,7 @@ that class, so they appear in the printout when they are visible on screen.
    the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
-`ospos` database. With the schema snapshot cached, the whole suite of 6 tests runs in about 25
+`ospos` database. With the schema snapshot cached, the whole suite of 7 tests runs in about 30
 seconds.
 
 **How the rig configures OSPOS without touching `.env`.** Plain environment variables don't work:
@@ -236,14 +241,13 @@ Open Source Point of Sale Logo Open Source Point of Sale
          LoginAsAdmin/               saves login_page, logs in, saves home_page
                                      (neither has starting data: migrations create all they need)
        shop/                         the suite for selling: register, payments, receipts
-         ospos_items.table           rows most shop tests use (now: Coffee Beans 250g, Tea Towel)
-         ospos_item_quantities.table
-         CashSaleWithChange/         no data of its own
+         ospos_items.table           rows most shop tests use (now: Coffee Beans 250g, Coffee
+         ospos_item_quantities.table   Mug, Tea Towel)
+         CashSaleWithChange/         none of the shop tests has data of its own yet
          SeveralItemsPaidExactlyByDebitCard/
          ChangeQuantityOnTheRegister/
          SplitPaymentCashAndCreditCard/
-           ospos_items.table         Coffee Mug: only this test uses it so far
-           ospos_item_quantities.table
+         FindItemByName/
      ```
      Only data the current tests use is defined. Add a row to `shop/` when a second test there
      needs it; until then it belongs to the one test that uses it.
@@ -278,7 +282,7 @@ Open Source Point of Sale Logo Open Source Point of Sale
    - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
-   - A run of the whole suite (6 tests, one after another) takes about 25 seconds, plus about 20
+   - A run of the whole suite (7 tests, one after another) takes about 30 seconds, plus about 20
      seconds once after the migrations change (see "Slow migrations" below).
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
      states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales

@@ -27,9 +27,8 @@ This is a plan, not the data files. Each row is defined only once a test uses it
 defined follows one rule: **data most tests in the `shop` suite use goes in the suite's folder;
 data only one test uses goes in that test's folder.** So the common items will end up at suite
 level, while the gift cards, the item kit and probably the customers belong to the few tests about
-them. Today `texttest/shop/` holds Coffee Beans 250g and Tea Towel, with their stock, which most
-shop tests use; Coffee Mug is in `SplitPaymentCashAndCreditCard/`, the only test that uses it so
-far. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+them. Today `texttest/shop/` holds Coffee Beans 250g, Coffee Mug and Tea Towel, with their stock:
+each is used by at least two shop tests. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
 rows are added to the suite's.
 
 **Items**
@@ -94,12 +93,16 @@ computes the change as `amount_due * -1` (`Sales::postComplete()`), which is neg
 payment is exact. If that is fixed, this test's `receipt_page` will change to "$0.00" and needs
 approving again.
 
-### `FindItemByName` — P1
+### `FindItemByName` — P1, automated
 
-- **When** the cashier types "mug" into *Find or Scan Item*, picks "Coffee Mug" from the
+- **When** the cashier types "coffee" into *Find or Scan Item*, picks "Coffee Mug" from the
   suggestions, and pays 12.50 cash.
-- **Then** the register showed the suggestion list (approve that page as a checkpoint), and the
-  receipt shows Coffee Mug at 12.50.
+- **Then** the register showed both coffee items as suggestions, and told screen readers "2
+  results are available" (checkpoint `suggestions_page`); the receipt shows Coffee Mug at 12.50.
+
+Automated and approved. html2ascii prints the suggestion list after the page footer, since jQuery
+UI adds it at the end of the page. Being the second test to use Coffee Mug, it moved Coffee Mug's
+rows up to `shop/`.
 
 ### `ChangeQuantityOnTheRegister` — P1, automated
 
@@ -134,7 +137,7 @@ the known "Change Due -$0.00".
   *Complete* (checkpoint `part_paid_page`), and the receipt lists both payments, Total 24.50 and
   Change Due 0.00.
 
-Automated and approved. Coffee Mug is defined in this test's own folder. The database results show
+Automated and approved. The database results show
 both payments (the card one with its reference code) and each item's stock down by 1. The receipt
 has the known "Change Due -$0.00" (see `SeveralItemsPaidExactlyByDebitCard`).
 
