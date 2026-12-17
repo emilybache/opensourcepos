@@ -1,0 +1,69 @@
+12/17/2026 07:57:21
+John Doe->   | Button 'Logout'
+Open Source Point of Sale
+Button 'Toggle navigation :icon-bar: :icon-bar: :icon-bar:'OSPOS->  
+
+- Image 'customers.svg'->
+Customers              ->
+
+- Image 'items.svg'->
+Items              ->
+
+- Image 'item_kits.svg'->
+Item Kits              ->
+
+- Image 'suppliers.svg'->
+Suppliers              ->
+
+- Image 'reports.svg'->
+Reports              ->
+
+- Image 'receivings.svg'->
+Receivings              ->
+
+- Image 'sales.svg'->
+Sales              ->
+
+- Image 'giftcards.svg'->
+Gift Cards             ->
+
+- Image 'messages.svg'->
+Messages              ->
+
+- Image 'expenses.svg'->
+Expenses              ->
+
+- Image 'cashups.svg'->
+Cashups              ->
+
+- Image 'office.svg'->
+Office              ->
+Print->  Sales Register->  Daily Sales->  
+Open Source Point of Sale
+123 Nowhere street
+555-555-5555
+Sales Receipt
+12/17/2026 07:57:21
+Sale ID: POS 1
+Employee: John D
+_____________________________________________
+Desc.               Price   Quantity  Total
+_____________________________________________
+Coffee Beans 250g   $8.00   1         $8.00
+
+Coffee Mug          $12.50  1         $12.50
+
+10.00 % Discount                      $11.25
+Subtotal                              $20.50
+Discount:                             -$1.25
+Total                                 $19.25
+
+Cash                                  -$19.25
+
+ Change Due                           -$0.00
+_____________________________________________
+Test
+POS 1
+POS 1
+© 2010 - 2026 ·opensourcepos.org->  · 3.4.5-dev -dev->  
+

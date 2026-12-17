@@ -1,0 +1,90 @@
+12/17/2026 07:58:16
+John Doe->   | Button 'Logout'
+Open Source Point of Sale
+Button 'Toggle navigation :icon-bar: :icon-bar: :icon-bar:'OSPOS->  
+
+- Image 'customers.svg'->
+Customers              ->
+
+- Image 'items.svg'->
+Items              ->
+
+- Image 'item_kits.svg'->
+Item Kits              ->
+
+- Image 'suppliers.svg'->
+Suppliers              ->
+
+- Image 'reports.svg'->
+Reports              ->
+
+- Image 'receivings.svg'->
+Receivings              ->
+
+- Image 'sales.svg'->
+Sales              ->
+
+- Image 'giftcards.svg'->
+Gift Cards             ->
+
+- Image 'messages.svg'->
+Messages              ->
+
+- Image 'expenses.svg'->
+Expenses              ->
+
+- Image 'cashups.svg'->
+Cashups              ->
+
+- Image 'office.svg'->
+Office              ->
+- Register Mode
+Dropdown (- Sales Receipt, Quote, Invoice, Return)
+Button '
+Sales Receipt
+'
+- Button 'Suspended'
+Daily Sales->  
+- Find or Scan Item or Receipt
+- === ===
+- Button 'New Item'
+______________________________________________________________________________
+Delete  Item #  Item Name            Price    Quantity  Disc     Total  Update
+______________________________________________________________________________
+        1002     Coffee Mug          === ===  === ===   === ===   $11.25
+                 [3 in stock]                           [ ]
+                                                        *$**%*
+         No description
+        1001     Coffee Beans 250g   === ===  === ===   === ===   $7.20
+                 [20 in stock]                          [ ]
+                                                        *$**%*
+         No description
+______________________________________________________________________________
+Select Customer (Required for Due Payments) === === Button 'New Customer' Button 'Shortcuts'
+___________________________
+Quantity of 2 Items  2
+Subtotal             $18.45
+Total                $18.45
+___________________________
+______________________
+Payments Total  $18.45
+Amount Due      $0.00
+______________________
+Payment Type     Dropdown (Cash, Debit Card, Credit Card, Due, Check, Bank Transfer, Wallet, Gift Card, Reward Points) Button '
+                 Cash '
+Amount Tendered  === ===
+Complete
+____________________
+Delete  Type  Amount
+____________________
+        Cash  $18.45
+____________________
+Suspend
+Cancel
+Comments
+==========
+
+==========
+[ ] Print after Sale
+© 2010 - 2026 ·opensourcepos.org->  · 3.4.5-dev -dev->  
+

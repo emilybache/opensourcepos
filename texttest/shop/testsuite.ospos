@@ -4,3 +4,8 @@ ChangeQuantityOnTheRegister
 SplitPaymentCashAndCreditCard
 FindItemByName
 SaleForNamedCustomer
+PercentDiscountOnOneLine
+DiscountOver100PercentIsRefused
+FixedAmountDiscountOnOneLine
+OverridePriceOnTheRegister
+SellItemKit

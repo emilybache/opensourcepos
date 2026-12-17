@@ -151,16 +151,17 @@ before the use case saves the page; without the wait, `FindItemByName` failed on
    that `setup()` sets), so no step takes it as an argument. Helpers that aren't user actions start
    with `_`, which keeps them out of `import *`.
    Use cases name items as the scenarios do. After loading the starting data, the rig reads each
-   item's name and item number from `ospos_items` and gives the map to `setup()`; `scan_item()`
-   types the number, as a barcode scanner would. An unknown name fails the step, and so does a name
-   shared by two items.
+   item's name and item number from `ospos_items`, and each item kit's name and
+   `item_kit_number` from `ospos_item_kits`, and gives the map to `setup()`; `scan_item()` types
+   the number, as a barcode scanner would. An unknown name fails the step, and so does a name
+   shared by two items or kits.
 7. In a `finally` block: quits the browser,
    stops the server (with `taskkill /T` on Windows, because spark serve runs `php -S` as a child
    process), writes the database changes (step 5.2) and drops the database. `server.log` stays in
    the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
-`ospos` database. With the schema snapshot cached, the whole suite of 8 tests runs in about 35
+`ospos` database. With the schema snapshot cached, the whole suite of 13 tests runs in about 55
 seconds.
 
 **How the rig configures OSPOS without touching `.env`.** Plain environment variables don't work:
@@ -197,6 +198,9 @@ with its CSRF token.
 
 - Run without the GUI: `texttestc -d texttest -a ospos -con` (add `-keeptmp` to keep the sandbox
   in `~/.texttest/tmp/` for reading `server.log`, the saved HTML and `framework_tmp/*.collate_errs`).
+  For each test whose results differ, `-con` asks "View details(v), Approve(a) or continue(any other
+  key)?" and waits for an answer, so a run from a script with no input never ends: pipe in one
+  answer per test, for example `printf 'n\n%.0s' {1..20} | texttestc ...`.
 - `LoginPage` is approved: `login_page.ospos` (the printout below), with empty `output.ospos` and
   `errors.ospos`. html2ascii printed the whole page (no `collate_errs`).
 - It passed three runs in a row after approval.
@@ -251,6 +255,13 @@ Open Source Point of Sale Logo Open Source Point of Sale
          SaleForNamedCustomer/
            ospos_people.table        Bella Baker: only this test has a customer so far
            ospos_customers.table
+         PercentDiscountOnOneLine/   the discount tests (section 4 of the scenarios)
+         DiscountOver100PercentIsRefused/
+         FixedAmountDiscountOnOneLine/
+         OverridePriceOnTheRegister/
+         SellItemKit/
+           ospos_item_kits.table     the Coffee Gift Set: only this test has a kit
+           ospos_item_kit_items.table
      ```
      Only data the current tests use is defined. Add a row to `shop/` when a second test there
      needs it; until then it belongs to the one test that uses it.
@@ -285,7 +296,7 @@ Open Source Point of Sale Logo Open Source Point of Sale
    - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
-   - A run of the whole suite (8 tests, one after another) takes about 35 seconds, plus about 20
+   - A run of the whole suite (13 tests, one after another) takes about 55 seconds, plus about 20
      seconds once after the migrations change (see "Slow migrations" below).
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
      states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales

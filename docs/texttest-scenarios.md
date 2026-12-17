@@ -29,7 +29,7 @@ data only one test uses goes in that test's folder.** So the common items will e
 level, while the gift cards, the item kit and probably the customers belong to the few tests about
 them. Today `texttest/shop/` holds Coffee Beans 250g, Coffee Mug and Tea Towel, with their stock:
 each is used by at least two shop tests. Bella Baker is in `SaleForNamedCustomer/`, the only test
-with a customer so far. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+with a customer so far, and the Coffee Gift Set is in `SellItemKit/`. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
 rows are added to the suite's.
 
 **Items**
@@ -41,7 +41,7 @@ rows are added to the suite's.
 | 1003 | Tea Towel | 4.00 | 50 | 10 | |
 | 2001 | Gift Wrapping | 2.00 | – | – | a service: stock not tracked |
 
-**Item kit**: `Coffee Gift Set` (KIT 1) = 1 × Coffee Beans 250g + 1 × Coffee Mug, with a 10% kit
+**Item kit**: `Coffee Gift Set`, number 3001 on its label, = 1 × Coffee Beans 250g + 1 × Coffee Mug, with a 10% kit
 discount.
 
 **Customers**
@@ -214,40 +214,82 @@ database results show the sale with `customer_id` 2. The receipt has the known "
 
 ## 4. Discounts and prices (P2)
 
-### `PercentDiscountOnOneLine` — P2
+The register's discount box gives one line a discount at the till: a markdown the cashier gives,
+such as on a chipped mug. OSPOS has no discount an administrator sets on one item beforehand; the
+discounts set up in advance are a customer's standing discount (`CustomerStandingDiscount`), an
+item kit's discount (`SellItemKit`) and a shop-wide Default Sales Discount in Office ›
+Configuration, which applies to every line.
+
+html2ascii prints neither the discount box's value nor the "%"/"$" switch's position (every line
+prints `[ ]` and `*$**%*`), so the register page shows a discount only through the line total. The
+receipt shows it in words, and the database results show each line's `discount` and
+`discount_type` (0 for percent, 1 for a fixed amount).
+
+### `PercentDiscountOnOneLine` — P2, automated
 
 - **When** the cashier sells `1001` and `1002`, sets a 10% discount on the Coffee Mug line, and
   pays cash.
 - **Then** Coffee Mug costs 11.25 and the total is 19.25; the receipt shows the discount under the
   mug line and the discount summary (Subtotal 20.50, Discount -1.25).
 
-### `FixedAmountDiscountOnOneLine` — P2
+Automated and approved. The receipt shows "10.00 % Discount" and the discounted 11.25 under the
+mug line. The cashier pays after setting the discount: changing a line clears payments already
+added. The receipt has the known "Change Due -$0.00".
 
-- **When** the cashier switches the Coffee Beans line's discount to a fixed amount of 1.00.
+### `FixedAmountDiscountOnOneLine` — P2, automated
+
+- **When** the cashier sells `1001`, switches its line's discount from "%" to "$", enters 1.00,
+  and pays 7.00 cash.
 - **Then** the line and receipt show 7.00, with "1.00 Disc" under the line.
 
-### `DiscountOver100PercentIsRefused` — P2
+Automated and approved. The receipt shows "$1.00 Disc", then Subtotal 8.00, Discount -1.00 and
+Total 7.00. The switch and the amount are two separate submissions of the line: the switch sends
+the new discount type, and the amount is sent without it, so the line keeps the type it has. The
+receipt has the known "Change Due -$0.00".
 
-- **When** the cashier enters a 150% discount on a line.
+### `DiscountOver100PercentIsRefused` — P2, automated
+
+- **When** the cashier scans `1002` and enters a 150% discount on its line.
 - **Then** the register shows "Percentage discount cannot exceed 100%." and the line is unchanged.
+
+Automated and approved. The line total stays 12.50. Nothing is sold, so there are no database
+results.
 
 ### `FixedDiscountMoreThanLineIsRefused` — P3
 
 - **When** the cashier enters a fixed discount of 10.00 on Coffee Beans (8.00).
 - **Then** the register shows "Discount cannot exceed the item total."
 
-### `OverridePriceOnTheRegister` — P2
+Expected to fail, not yet run: `Sales::postEditItem()` checks for this only when the request carries
+`discount_type`, and typing an amount doesn't send it (only the "%"/"$" switch does). So a 10.00
+discount after switching to "$" will probably be accepted. If so, approve what happens and note it
+here as known wrong output, like "Change Due -$0.00".
+
+### `OverridePriceOnTheRegister` — P2, automated
 
 - **When** the cashier changes the Coffee Mug price on its line to 10.00 and pays cash.
 - **Then** the receipt shows the mug at 10.00. The item's catalogue price stays 12.50.
 
-### `SellItemKit` — P2
+Automated and approved. The admin may change prices (the `sales_change_price` permission). The
+database results show the sale line at 10.00 and no change to `ospos_items`, which is how the test
+checks the catalogue price. The receipt has the known "Change Due -$0.00".
 
-- **When** the cashier scans `KIT 1` and pays cash.
+### `SellItemKit` — P2, automated
+
+- **When** the cashier scans the Coffee Gift Set (`3001`) and pays cash.
 - **Then** the cart and receipt show Coffee Beans 250g and Coffee Mug with the 10% kit discount
   (7.20 + 11.25 = 18.45, if the kit is priced as the sum of its items), and both items' stock goes
   down by one. The kit's price and print options change what the receipt lists; start with the
   defaults.
+
+Automated and approved. The kit is in the test's own folder (`ospos_item_kits.table`,
+`ospos_item_kit_items.table`), with default price and print options and no kit item of its own
+(`item_id` 0). The use case scans it by name, `scan_item("Coffee Gift Set")`, like an item: the
+kit has its own number, 3001, and the rig puts kits in its name-to-number map. (OSPOS also
+accepts `KIT 1`, the kit's ID, but that isn't a name a scenario would use. Scanning the two items
+separately doesn't make a kit: OSPOS doesn't recognise a kit from its parts.) Keep kit numbers
+numeric: `Item_kit_items::get_info()` takes the scanned code as an `int`. The receipt lists both items, each with "10.00 % Discount", and
+Discount -2.05; the kit's name appears nowhere. The receipt has the known "Change Due -$0.00".
 
 ## 5. Stock (P2)
 

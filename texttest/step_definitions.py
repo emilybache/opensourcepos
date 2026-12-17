@@ -134,19 +134,44 @@ def choose_suggestion(text: str) -> None:
     _wait_for_next_page(register)
 
 
-def change_quantity(name: str, quantity: str) -> None:
+def _register_line(name: str) -> WebElement:
     # Register lines show the item number in their own cell, which identifies a line exactly where
     # a name could be part of another item's name.
-    quantity_field = driver.find_element(
+    return driver.find_element(
         By.XPATH,
-        f"//table[@id='register']//tr[td[2][normalize-space(.)='{_item_number(name)}']]"
-        "//input[@name='quantity']",
+        f"//table[@id='register']//tr[td[2][normalize-space(.)='{_item_number(name)}']]",
     )
+
+
+def _edit_line_field(name: str, field_name: str, value: str) -> None:
+    field = _register_line(name).find_element(By.CSS_SELECTOR, f"input[name='{field_name}']")
     # Not clear(): it fires a change event, and the register submits the line on every change.
     # Clicking selects the old value, as it does for a cashier, so typing replaces it.
-    quantity_field.click()
-    quantity_field.send_keys(quantity + Keys.ENTER)
-    _wait_for_next_page(quantity_field)
+    field.click()
+    field.send_keys(value + Keys.ENTER)
+    _wait_for_next_page(field)
+
+
+def change_quantity(name: str, quantity: str) -> None:
+    _edit_line_field(name, "quantity", quantity)
+
+
+def change_price(name: str, price: str) -> None:
+    _edit_line_field(name, "price", price)
+
+
+def set_discount(name: str, amount: str) -> None:
+    _edit_line_field(name, "discount", amount)
+
+
+def switch_discount_to_fixed(name: str) -> None:
+    # bootstrap-toggle hides the line's checkbox behind a "%" / "$" switch, which is what a
+    # cashier clicks. Every line's checkbox has the same id, so look only inside this line.
+    switch = _register_line(name).find_element(By.CSS_SELECTOR, "div.toggle")
+    if "off" not in switch.get_attribute("class").split():
+        raise AssertionError(f"The discount on '{name}' is already a fixed amount")
+    switch.click()
+    _wait_for_next_page(switch)
 
 
 def pay_by_debit_card(amount: str, reference_code: str) -> None:

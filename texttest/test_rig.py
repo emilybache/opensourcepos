@@ -143,9 +143,12 @@ def load_starting_data(db: OsposDBText, snapshot: Path) -> None:
 
 def item_numbers_by_name(db: OsposDBText) -> dict[str, str]:
     # Use cases name items as the scenarios do; the register needs the number a scanner would send.
+    # Item kits are scanned the same way, by the number on their label, so they are in the map too.
     rows = db.query(
         f"SELECT name, item_number FROM `{db.database_name}`.ospos_items"
         " WHERE deleted = 0 AND item_number IS NOT NULL"
+        f" UNION ALL SELECT name, item_kit_number FROM `{db.database_name}`.ospos_item_kits"
+        " WHERE item_kit_number IS NOT NULL"
     ).fetchall()
     item_numbers = {}
     for name, item_number in rows:
