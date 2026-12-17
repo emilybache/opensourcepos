@@ -155,7 +155,7 @@ that class, so they appear in the printout when they are visible on screen.
    the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
-`ospos` database. With the schema snapshot cached, the whole suite of 5 tests runs in about 20
+`ospos` database. With the schema snapshot cached, the whole suite of 6 tests runs in about 25
 seconds.
 
 **How the rig configures OSPOS without touching `.env`.** Plain environment variables don't work:
@@ -238,9 +238,12 @@ Open Source Point of Sale Logo Open Source Point of Sale
        shop/                         the suite for selling: register, payments, receipts
          ospos_items.table           rows most shop tests use (now: Coffee Beans 250g, Tea Towel)
          ospos_item_quantities.table
-         CashSaleWithChange/         none of the shop tests has data of its own yet
+         CashSaleWithChange/         no data of its own
          SeveralItemsPaidExactlyByDebitCard/
          ChangeQuantityOnTheRegister/
+         SplitPaymentCashAndCreditCard/
+           ospos_items.table         Coffee Mug: only this test uses it so far
+           ospos_item_quantities.table
      ```
      Only data the current tests use is defined. Add a row to `shop/` when a second test there
      needs it; until then it belongs to the one test that uses it.
@@ -275,7 +278,7 @@ Open Source Point of Sale Logo Open Source Point of Sale
    - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
-   - A run of the whole suite (5 tests, one after another) takes about 20 seconds, plus about 20
+   - A run of the whole suite (6 tests, one after another) takes about 25 seconds, plus about 20
      seconds once after the migrations change (see "Slow migrations" below).
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
      states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales

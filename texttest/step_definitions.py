@@ -108,6 +108,10 @@ def pay_by_debit_card(amount: str, reference_code: str) -> None:
     add_payment(amount, payment_type="Debit Card", reference_code=reference_code)
 
 
+def pay_by_credit_card(amount: str, reference_code: str) -> None:
+    add_payment(amount, payment_type="Credit Card", reference_code=reference_code)
+
+
 def add_payment(
     amount: str, payment_type: str | None = None, reference_code: str | None = None
 ) -> None:

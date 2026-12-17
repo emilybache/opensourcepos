@@ -27,8 +27,9 @@ This is a plan, not the data files. Each row is defined only once a test uses it
 defined follows one rule: **data most tests in the `shop` suite use goes in the suite's folder;
 data only one test uses goes in that test's folder.** So the common items will end up at suite
 level, while the gift cards, the item kit and probably the customers belong to the few tests about
-them. Today `texttest/shop/` holds Coffee Beans 250g and Tea Towel, with their stock: each is used
-by two of the three shop tests. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+them. Today `texttest/shop/` holds Coffee Beans 250g and Tea Towel, with their stock, which most
+shop tests use; Coffee Mug is in `SplitPaymentCashAndCreditCard/`, the only test that uses it so
+far. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
 rows are added to the suite's.
 
 **Items**
@@ -125,12 +126,17 @@ the known "Change Due -$0.00".
 
 ## 2. Paying (P1–P2)
 
-### `SplitPaymentCashAndCreditCard` — P1
+### `SplitPaymentCashAndCreditCard` — P1, automated
 
 - **When** the cashier sells `1001`, `1002` and `1003` (total 24.50), adds a Cash payment of 10.00,
-  then a Credit Card payment for the remaining 14.50 with a reference code, and completes.
-- **Then** after the first payment the register shows Amount Due 14.50 (checkpoint), and the receipt
-  lists both payments, Total 24.50 and Change Due 0.00.
+  then a Credit Card payment for the remaining 14.50 with reference code `CC7719`, and completes.
+- **Then** after the first payment the register shows Amount Due 14.50 and *Add Payment* in place of
+  *Complete* (checkpoint `part_paid_page`), and the receipt lists both payments, Total 24.50 and
+  Change Due 0.00.
+
+Automated and approved. Coffee Mug is defined in this test's own folder. The database results show
+both payments (the card one with its reference code) and each item's stock down by 1. The receipt
+has the known "Change Due -$0.00" (see `SeveralItemsPaidExactlyByDebitCard`).
 
 ### `PartPaymentLeavesAmountDue` — P2
 
