@@ -260,7 +260,8 @@ Open Source Point of Sale Logo Open Source Point of Sale
    - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
-   - A run of the whole suite (3 tests, one after another) takes about 3 minutes.
+   - A run of the whole suite (4 tests, one after another) takes about 18 seconds, plus about 20
+     seconds once after the migrations change (see "Slow migrations" below).
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
      states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales
      history for a test can be made by hand, or by running the sale with `-keeptmp` and copying
@@ -271,8 +272,12 @@ Open Source Point of Sale Logo Open Source Point of Sale
 
 - **html2ascii limits:** it doesn't print typed values, ticked boxes, chosen dropdown options or
   charts, and it can stop early with only a note in `collate_errs`.
-- **Slow migrations:** running 49 migrations for every test may be slow. If so, migrate once into a
-  template database and copy it for each test.
+- **Slow migrations (solved):** running the 49 migrations takes about 20 seconds. The rig runs them
+  only when `app/Database/Migrations/`, `migration_helper.php` or `texttest/db_snapshot.py` changes,
+  saves the result as `ospos_schema_<fingerprint>.sql` in TextTest's temporary folder (`TEXTTEST_TMP`, normally
+  `~/.texttest/tmp`, shared by every checkout), and each test loads that file in under a second.
+  Delete it to force a rebuild after changing models or libraries the migrations use. Snapshots
+  unused for 14 days are deleted. Run outside TextTest, the rig uses `texttest/cache/` instead.
 - **Edge driver download:** Selenium Manager fetches msedgedriver over the internet the first time
   and whenever Edge updates. It caches the driver, but a machine with no internet access will need
   a driver installed by hand.

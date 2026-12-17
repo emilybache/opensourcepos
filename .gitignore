@@ -95,3 +95,4 @@ auth.json
 /.claude
 texttest/venv/
 texttest/__pycache__/
+texttest/cache/

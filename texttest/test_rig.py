@@ -4,6 +4,11 @@ It gives the test its own database and web server, opens OSPOS in headless Edge,
 use_case.py, which saves each page it wants checked as HTML (print_page) for TextTest to print as
 text.
 At the end it writes what the use case changed in the database, for TextTest to compare too.
+
+Running the migrations takes about 20 seconds, so the rig runs them only when they have changed
+and otherwise loads the database they made from a snapshot (see db_snapshot.py). The snapshot is
+ospos_schema_<fingerprint>.sql in TextTest's temporary folder (TEXTTEST_TMP, normally
+~/.texttest/tmp); delete it to force a rebuild.
 """
 
 import json
@@ -19,6 +24,7 @@ from pathlib import Path
 import pyodbc
 from dbtext import MySQL_DBText
 
+import db_snapshot
 import step_definitions
 
 RIG_DIR = Path(__file__).resolve().parent
@@ -34,6 +40,16 @@ STARTING_DATA_DIR = "."
 START_STATE_DIR = "db_start"
 # Rows every page view writes, which say nothing about the scenario.
 TABLES_NOT_COMPARED = "ospos_sessions"
+# Where schema snapshots go when the rig runs outside TextTest, with no TEXTTEST_TMP.
+FALLBACK_SCHEMA_CACHE_DIR = RIG_DIR / "cache"
+# Whatever decides what a schema snapshot holds: the migrations, and the code that writes the file.
+# Migrations also use a few models and libraries, which rarely change what a new database gets;
+# after changing those, delete the snapshot.
+SCHEMA_SNAPSHOT_SOURCES = (
+    REPO_ROOT / "app" / "Database" / "Migrations",
+    REPO_ROOT / "app" / "Helpers" / "migration_helper.php",
+    RIG_DIR / "db_snapshot.py",
+)
 
 
 def db_password() -> str:
@@ -84,8 +100,38 @@ def create_database(db_name: str) -> OsposDBText:
     return db
 
 
-def load_starting_data(db: OsposDBText) -> None:
-    db.populate_empty_db(None, tables_dir=STARTING_DATA_DIR)
+def schema_snapshot(password: str, port: int) -> Path:
+    # TextTest's own temporary folder outlives its runs, and every checkout of OSPOS shares it,
+    # so a new worktree reuses the snapshot of any other with the same migrations.
+    texttest_tmp = os.environ.get("TEXTTEST_TMP")
+    cache = db_snapshot.SnapshotCache(
+        Path(texttest_tmp) if texttest_tmp else FALLBACK_SCHEMA_CACHE_DIR, "ospos_schema_"
+    )
+    return cache.get(
+        db_snapshot.fingerprint(SCHEMA_SNAPSHOT_SOURCES, REPO_ROOT),
+        lambda path: build_schema_snapshot(password, port, path),
+    )
+
+
+def build_schema_snapshot(password: str, port: int, path: Path) -> None:
+    db_name = f"osposdb_build_{os.getpid()}"
+    db = create_database(db_name)
+    try:
+        migrate(app_environment(db_name, password, port), db)
+        with db.make_connection(db_name) as connection:
+            db_snapshot.save(
+                connection,
+                path,
+                header="The database php spark migrate makes, saved by test_rig.py for every"
+                " test to load.\nDelete this file to have the next test run the migrations again.",
+            )
+    finally:
+        db.drop()
+
+
+def load_starting_data(db: OsposDBText, snapshot: Path) -> None:
+    # dbtext runs the schema snapshot, then reads the test's .table files.
+    db.populate_empty_db(str(snapshot), tables_dir=STARTING_DATA_DIR, encoding="utf-8")
     Path(START_STATE_DIR).mkdir()
     with db.make_connection(db.database_name) as connection:
         db.write_all_tables(
@@ -199,13 +245,13 @@ def main() -> None:
     db_name = f"osposdb_{os.getpid()}"
     port = free_port()
     env = app_environment(db_name, password, port)
+    snapshot = schema_snapshot(password, port)
 
     db = create_database(db_name)
     server = None
     use_case = Path("use_case.py")
     try:
-        migrate(env, db)
-        load_starting_data(db)
+        load_starting_data(db, snapshot)
         server = start_server(env, port)
         base_url = f"http://localhost:{port}"
         wait_until_answering(base_url + "/login", server)
