@@ -76,13 +76,32 @@ def open_module(name: str) -> None:
     _wait_for_next_page(link)
 
 
-def scan_item(name: str) -> None:
+def _item_number(name: str) -> str:
     if name not in item_numbers:
         raise KeyError(f"No item named '{name}' in the starting data; known: {sorted(item_numbers)}")
+    return item_numbers[name]
+
+
+def scan_item(name: str) -> None:
     item_field = driver.find_element(By.ID, "item")
     item_field.clear()
-    item_field.send_keys(item_numbers[name] + Keys.ENTER)
+    item_field.send_keys(_item_number(name) + Keys.ENTER)
     _wait_for_next_page(item_field)
+
+
+def change_quantity(name: str, quantity: str) -> None:
+    # Register lines show the item number in their own cell, which identifies a line exactly where
+    # a name could be part of another item's name.
+    quantity_field = driver.find_element(
+        By.XPATH,
+        f"//table[@id='register']//tr[td[2][normalize-space(.)='{_item_number(name)}']]"
+        "//input[@name='quantity']",
+    )
+    # Not clear(): it fires a change event, and the register submits the line on every change.
+    # Clicking selects the old value, as it does for a cashier, so typing replaces it.
+    quantity_field.click()
+    quantity_field.send_keys(quantity + Keys.ENTER)
+    _wait_for_next_page(quantity_field)
 
 
 def pay_by_debit_card(amount: str, reference_code: str) -> None:

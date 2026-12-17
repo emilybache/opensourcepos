@@ -40,6 +40,8 @@ STARTING_DATA_DIR = "."
 START_STATE_DIR = "db_start"
 # Rows every page view writes, which say nothing about the scenario.
 TABLES_NOT_COMPARED = "ospos_sessions"
+# OSPOS's own cache, in the test's sandbox.
+APP_CACHE_DIR = "app_cache"
 # Where schema snapshots go when the rig runs outside TextTest, with no TEXTTEST_TMP.
 FALLBACK_SCHEMA_CACHE_DIR = RIG_DIR / "cache"
 # Whatever decides what a schema snapshot holds: the migrations, and the code that writes the file.
@@ -159,6 +161,12 @@ def free_port() -> int:
         return sock.getsockname()[1]
 
 
+def app_cache_dir() -> Path:
+    cache_dir = Path(APP_CACHE_DIR).resolve()
+    cache_dir.mkdir(exist_ok=True)
+    return cache_dir
+
+
 def app_environment(db_name: str, password: str, port: int) -> dict[str, str]:
     # Not "testing": CodeIgniter's testing mode expects PHPUnit and never starts real sessions.
     settings = {
@@ -169,6 +177,10 @@ def app_environment(db_name: str, password: str, port: int) -> dict[str, str]:
         "database.default.database": db_name,
         "database.default.username": DB_USER,
         "database.default.password": password,
+        # OSPOS's file cache holds the login rate limiter's counts and the configuration settings.
+        # A cache shared with other tests and the dev server would let earlier logins lock this
+        # test out, and let settings leak between databases.
+        "cache.file.storePath": str(app_cache_dir()),
     }
     return {
         **os.environ,

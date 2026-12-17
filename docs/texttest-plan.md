@@ -63,8 +63,8 @@ Checked:
 ### 1. Tools — done
 
 - Created `texttest/venv` with Python 3.14.3.
-- Added `texttest/requirements.txt` listing `selenium` and `uitext` (uitext provides `html2ascii`),
-  and installed them into the venv.
+- Added `texttest/requirements.txt` listing `selenium`, `uitext` (which provides `html2ascii`),
+  `dbtext` and `pyodbc` (the last two came with step 5.2), and installed them into the venv.
 - Added `texttest/venv/` to `.gitignore`.
 - Checked: `texttest/venv/Scripts/html2ascii.exe` turns a sample page into text, and Selenium starts
   headless Edge at 1920x1080 and loads a page. On Windows the venv's programs are in
@@ -110,12 +110,15 @@ texttest/
                         [run_dependent_text] empty so far: filters for anything that changes per run
   testsuite.ospos       smoke, shop
   test_rig.py           the program TextTest runs (the "rig")
-  step_definitions.py   setup(), close(), print_page(), and user actions later
+  db_snapshot.py        saves and caches the migrated database (see "Slow migrations" under Risks)
+  step_definitions.py   setup(), close(), print_page(), and the user actions use cases call
   php/rig.ini           loaded only by the rig's PHP processes; sets auto_prepend_file
   php/rig_env.php       puts the rig's settings in $_ENV before OSPOS reads .env
   requirements.txt
   smoke/LoginPage/      the use case only saves the page the rig opened: print_page("login")
     login_page.ospos    approved printout of the login page
+  smoke/LoginAsAdmin/   see step 5.1
+  shop/                 the sales tests and their starting data; see step 5.2
 ```
 
 html2ascii reads no CSS, so it would print Bootstrap elements hidden with `d-none`, such as the
@@ -126,7 +129,9 @@ that class, so they appear in the printout when they are visible on screen.
 
 1. Creates a private database `osposdb_<pid>` on `127.0.0.1:3306` as the `texttest` user, with
    dbtext (through ODBC; see step 5.2).
-2. Runs `php spark migrate --all` from the repository root against that database, then checks that
+2. Loads the migrated schema from a cached snapshot (see "Slow migrations" under Risks). Only when
+   the migrations have changed does it build a new snapshot: it runs `php spark migrate --all` from
+   the repository root against a separate `osposdb_build_<pid>` database, then checks that
    `ospos_migrations` exists: **spark migrate exits with 0 even when it can't connect.** Then loads
    the test's starting data and saves the start state (step 5.2).
 3. Starts `php spark serve` on a free port, and waits until `/login` answers.
@@ -150,7 +155,8 @@ that class, so they appear in the printout when they are visible on screen.
    the sandbox for debugging.
 
 Each test has its own database and port, so tests can run in parallel later and never touch the dev
-`ospos` database. A run takes about 35 seconds, most of it migrations and Edge start-up.
+`ospos` database. With the schema snapshot cached, the whole suite of 5 tests runs in about 20
+seconds.
 
 **How the rig configures OSPOS without touching `.env`.** Plain environment variables don't work:
 
@@ -166,8 +172,15 @@ So the rig passes its settings as one JSON variable, `TEXTTEST_OSPOS_SETTINGS`. 
 is kept), and `rig.ini` there makes PHP run `rig_env.php` first in every process. That script copies
 the settings into `$_ENV` and `$_SERVER`, and CodeIgniter's `.env` loader doesn't overwrite values
 that are already set. The settings are `CI_ENVIRONMENT=production` (no debug toolbar, minified
-assets, CSRF on, no pre-filled login), `app.allowedHostnames=localhost:<port>`, and
-`database.default.*`.
+assets, CSRF on, no pre-filled login), `app.allowedHostnames=localhost:<port>`,
+`database.default.*`, and `cache.file.storePath`, set to `app_cache/` in the sandbox.
+
+**Each test has its own OSPOS cache.** OSPOS's file cache (normally `writable/cache/`) holds two
+things that must not be shared. The login page's rate limiter allows 5 login attempts a minute
+per IP address and per username: with a shared cache, two suite runs in a row went over it, and
+tests failed with "Too many attempts" in place of the home page. The cache also holds the Office ›
+Configuration settings, which would leak between tests' databases and into the dev server once
+a test changes a setting.
 
 `testing` mode was tried and doesn't work for a served app: CodeIgniter expects PHPUnit's bootstrap
 (`spark` crashes on an undefined `SUPPORTPATH`), never starts real sessions, so a login wouldn't
@@ -223,9 +236,11 @@ Open Source Point of Sale Logo Open Source Point of Sale
          LoginAsAdmin/               saves login_page, logs in, saves home_page
                                      (neither has starting data: migrations create all they need)
        shop/                         the suite for selling: register, payments, receipts
-         ospos_items.table           rows most shop tests use (now: Coffee Beans 250g)
+         ospos_items.table           rows most shop tests use (now: Coffee Beans 250g, Tea Towel)
          ospos_item_quantities.table
-         CashSaleWithChange/         no data of its own
+         CashSaleWithChange/         none of the shop tests has data of its own yet
+         SeveralItemsPaidExactlyByDebitCard/
+         ChangeQuantityOnTheRegister/
      ```
      Only data the current tests use is defined. Add a row to `shop/` when a second test there
      needs it; until then it belongs to the one test that uses it.
@@ -260,7 +275,7 @@ Open Source Point of Sale Logo Open Source Point of Sale
    - **Checkpoints.** A use case saves each page it wants compared with `print_page("<name>")`;
      `CashSaleWithChange` saves `register_page` just before completing and `receipt_page` after. The receipt's date and
      time are caught by the existing clock filter.
-   - A run of the whole suite (4 tests, one after another) takes about 18 seconds, plus about 20
+   - A run of the whole suite (5 tests, one after another) takes about 20 seconds, plus about 20
      seconds once after the migrations change (see "Slow migrations" below).
    - Not available: TextTest's "Database setup run" (`TEXTTEST_DB_SETUP`), for making new starting
      states from a run, comes with `dbtext_database_path`, which this suite doesn't use. A sales
@@ -281,5 +296,5 @@ Open Source Point of Sale Logo Open Source Point of Sale
 - **Edge driver download:** Selenium Manager fetches msedgedriver over the internet the first time
   and whenever Edge updates. It caches the driver, but a machine with no internet access will need
   a driver installed by hand.
-- **Session and config writes:** logging in may write sessions or settings. That matters once dbtext
-  is added, and may need filtering.
+- **Session and config writes (solved):** every page view writes to `ospos_sessions`, so the rig
+  leaves that table out of the database results. No other table has needed filtering so far.

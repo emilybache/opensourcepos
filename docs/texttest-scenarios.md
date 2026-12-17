@@ -2,7 +2,8 @@
 
 This document lists the acceptance-test scenarios planned for the TextTest suite in `texttest/`.
 They are written for someone who works a till with OSPOS: each scenario is something a cashier or
-shop manager would recognise, in the words on the screen. Nothing here is automated yet. See
+shop manager would recognise, in the words on the screen. Scenarios marked "automated" are in the suite; the rest
+are still to do. See
 [texttest-plan.md](texttest-plan.md) for how the suite runs.
 
 Each scenario becomes one TextTest test: one use case (`use_case.py`), starting from known shop
@@ -26,8 +27,8 @@ This is a plan, not the data files. Each row is defined only once a test uses it
 defined follows one rule: **data most tests in the `shop` suite use goes in the suite's folder;
 data only one test uses goes in that test's folder.** So the common items will end up at suite
 level, while the gift cards, the item kit and probably the customers belong to the few tests about
-them. Today `texttest/shop/` holds only Coffee Beans 250g and its stock, because that is all
-`CashSaleWithChange` uses. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
+them. Today `texttest/shop/` holds Coffee Beans 250g and Tea Towel, with their stock: each is used
+by two of the three shop tests. See step 5.2 of [texttest-plan.md](texttest-plan.md) for how a test's
 rows are added to the suite's.
 
 **Items**
@@ -86,8 +87,7 @@ refund of 2.00, and an inventory movement of -1) and `db_updated` (Coffee Beans 
 
 Checks that scanning the same item twice adds to the quantity rather than adding a second line.
 
-Automated and approved. Tea Towel is defined in this test's own folder, since no other test uses
-it yet. The database results show the payment with its reference code, and stock going down by 2
+Automated and approved. The database results show the payment with its reference code, and stock going down by 2
 and 1. **Known wrong output, approved as it is:** the receipt prints "Change Due -$0.00". OSPOS
 computes the change as `amount_due * -1` (`Sales::postComplete()`), which is negative zero when the
 payment is exact. If that is fixed, this test's `receipt_page` will change to "$0.00" and needs
@@ -100,11 +100,18 @@ approving again.
 - **Then** the register showed the suggestion list (approve that page as a checkpoint), and the
   receipt shows Coffee Mug at 12.50.
 
-### `ChangeQuantityOnTheRegister` — P1
+### `ChangeQuantityOnTheRegister` — P1, automated
 
 - **When** the cashier scans `1003`, changes its quantity on the register line to 3, and pays
   12.00 cash.
-- **Then** the register line and the receipt show 3 × 4.00 = 12.00.
+- **Then** the register line's total is 12.00 and the cart shows 3 items; the receipt shows
+  3 × 4.00 = 12.00.
+
+Automated and approved. html2ascii doesn't print the quantity box itself (it shows `=== ===`), so
+the register page shows the change through the line total and "Quantity of 1 Items 3". The
+database results show 3 sold and Tea Towel stock 50 → 47. Being the second test to use Tea Towel,
+it moved Tea Towel's rows up to `shop/`. Like `SeveralItemsPaidExactlyByDebitCard`, its receipt has
+the known "Change Due -$0.00".
 
 ### `RemoveLineBeforePaying` — P2
 

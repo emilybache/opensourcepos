@@ -10,3 +10,16 @@ ROW:1
    stock_type: 0
    allow_alt_description: 0
    is_serialized: 0
+
+ROW:3
+   item_id: 3
+   item_number: 1003
+   name: Tea Towel
+   category: Kitchen
+   description: 
+   cost_price: 1.50
+   unit_price: 4.00
+   reorder_level: 10
+   stock_type: 0
+   allow_alt_description: 0
+   is_serialized: 0
